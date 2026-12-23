@@ -17,6 +17,6 @@ body:
   - type: input
     attributes:
       label: Versions
-      placeholder: surfgrowth 0.1.0, Python 3.13, NumPy 2.3, SciPy 1.16
+      placeholder: surfgrowth 0.2.0, Python 3.13, NumPy 2.3, SciPy 1.16
     validations:
       required: true
