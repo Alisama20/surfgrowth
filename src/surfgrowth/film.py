@@ -8,6 +8,7 @@ from dataclasses import dataclass, field, replace
 
 import numpy as np
 from numpy.typing import ArrayLike
+from scipy.integrate import trapezoid
 from scipy.optimize import brentq, minimize
 
 from surfgrowth.models import Array
@@ -181,7 +182,7 @@ class Film:
         logs = np.linspace(np.log(2 * np.pi / size), np.log(np.pi / pixel), 400)
         wave = np.exp(logs)
         parts = self.spectrum(wave, thickness) * wave**2 / (2 * np.pi)
-        return float(np.sqrt(np.trapezoid(parts, logs)))
+        return float(np.sqrt(trapezoid(parts, logs)))
 
     def thickness(self, roughness: float, size: float, pixel: float) -> float:
         """Find the thickest film with a roughness below a limit.
