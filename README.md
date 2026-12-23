@@ -1,262 +1,143 @@
-# Critical and Cooperative Phenomena — Simulations
+# surfgrowth
 
-Python implementations of three core non-equilibrium growth phenomena from the Critical Phenomena and Cooperative Phenomena course, demonstrating universality classes and scaling behavior in interface dynamics.
+[![CI](https://github.com/Alisama20/surfgrowth/actions/workflows/ci.yml/badge.svg)](https://github.com/Alisama20/surfgrowth/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/surfgrowth)](https://pypi.org/project/surfgrowth/)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
----
+A Python library for surfaces that grow with noise, such as a film of particles, a front of fire or a layer of snow. Very different rules give the same exponents, and the library measures them.
 
-## Repository layout
+- **Models** with particles, and the continuum equations of Edwards–Wilkinson and Kardar–Parisi–Zhang, in any dimension.
+- **Roughness**, structure factor and statistics of the heights, with their errors.
+- **Exponents**: fits, local slopes, and the collapse of several sizes on one curve.
+- **Exact results** to compare with, such as the distributions of Tracy and Widom.
+- **Wetting**: a film on a substrate that repels its surface.
 
-```
-.
-├── simulations/
-│   ├── random_deposition.py    # Random Deposition (RD) model
-│   ├── surface_relaxation.py   # Random Deposition with Surface Relaxation (RDSR)
-│   └── wetting.py              # Wetting/pinning dynamics model
-├── scripts/
-│   ├── run_rd.py       # RD scaling analysis → figures
-│   ├── run_rdsr.py     # RDSR scaling collapse → figures
-│   └── run_wetting.py  # Wetting transition → figures
-└── figures/            # PNG outputs
-```
+The loops are compiled with Numba and run in parallel.
 
----
+<img width="860" alt="Cut of a deposit of particles that stick to the first one that they touch, with branches and holes. The colour is the time of arrival" src="docs/images/deposit.png">
 
+## Installation
 
-## Overview
-
-This project simulates three fundamental models in non-equilibrium statistical physics:
-
-1. **Random Deposition (RD)** — Pure deposition showing KPZ universality
-2. **Random Deposition with Surface Relaxation (RDSR)** — Relaxation-dominated growth with Edwards-Wilkinson scaling
-3. **Wetting Dynamics** — Critical behavior in thin film dynamics with power-law interactions
-
-Each model exhibits characteristic scaling exponents and universality classes that capture essential physics of far-from-equilibrium systems.
-
-## Repository Layout
-
-```
-├── simulations/
-│   ├── random_deposition.py       # RD simulation: KPZ class (β ≈ 0.5)
-│   ├── surface_relaxation.py      # RDSR simulation: EW class (β ≈ 0.25)
-│   └── wetting.py                 # Wetting simulation: θ(p) exponent
-├── scripts/
-│   ├── run_rd.py                  # Execute RD with multiple sizes
-│   ├── run_rdsr.py                # Execute RDSR with scaling collapse
-│   └── run_wetting.py             # Execute wetting: scan interaction p
-├── figures/                        # Output PNG figures
-│   ├── varianzasRD.png
-│   ├── mediasRD.png
-│   ├── ajusteRD.png
-│   ├── varianzasRDSR.png
-│   ├── mediasRDSR.png
-│   ├── ajusteRDSR.png
-│   ├── colapsoRDSR.png
-│   └── thetaEnFuncioDep.png
-└── README.md
+```bash
+pip install surfgrowth
 ```
 
-## Physical Models
+## Quick start
 
-### 1 — Random Deposition (RD)
+Particles that only stay if no step gets higher than one:
 
-Pure random deposition on a 1D substrate: particles are randomly deposited at each timestep without any interaction or relaxation.
+```python
+from surfgrowth import Restricted, fit_power, grow, log_times
 
-**Scaling relation:**
-$$w(t) \sim t^\beta, \quad \beta \approx 0.5 \text{ (KPZ class)}$$
+surface = grow(Restricted(), size=4096, times=log_times(20, 1000, 15), runs=50, seed=1)
 
-**Roughness evolution:**
+surface.width  # roughness at the 15 times
+law = fit_power(surface.times, surface.width, error=surface.width_error)
+law.exponent, law.error  # 0.327 and 0.001; the exact value for long times is 1/3
+```
 
-| Width vs Time | Mean Height | Power-Law Fit |
+In a surface with a finite size the roughness stops. Several sizes give all the exponents at once:
+
+```python
+from surfgrowth import collapse
+
+sizes = [
+    grow(Restricted(), size, log_times(1, size**1.5, 30), runs=200, seed=1)
+    for size in (32, 64, 128, 256)
+]
+found = collapse(sizes)
+found.alpha, found.z  # 0.51 and 1.56; exact, 1/2 and 3/2
+```
+
+The same with an equation, and in two dimensions:
+
+```python
+from surfgrowth import Continuum
+
+film = grow(
+    Continuum(tension=1, slope=2, step=0.02), size=(64, 64), times=[10, 100], runs=10, seed=1
+)
+film.heights  # 10 surfaces of 64 x 64
+```
+
+A unit of time is one particle for each site. The ends of the surface are joined.
+
+## Models
+
+| Model | Rule | Class |
 |---|---|---|
-| ![Variance RD](figures/varianzasRD.png) | ![Mean RD](figures/mediasRD.png) | ![Fit RD](figures/ajusteRD.png) |
+| `RandomDeposition()` | a particle stays where it falls | none: the sites are independent |
+| `Relaxation()` | it rolls to the lowest neighbour | Edwards–Wilkinson |
+| `Ballistic()` | it sticks to the first one that it touches | KPZ |
+| `Restricted(limit)` | it only stays if the steps are low | KPZ |
+| `SingleStep(up, down)` | a valley becomes a hill, or a hill a valley | KPZ, or Edwards–Wilkinson if both are equal |
+| `Continuum(tension, slope, bending, force, noise, wall)` | equation with noise | depends on the terms |
 
-**Key features:**
-- Continuous roughening over time
-- Non-smooth (fractal-like) interfaces
-- Width grows as $\sqrt{t}$ — slow roughening
-- Belongs to **Kardar-Parisi-Zhang (KPZ)** universality class
-- Models many physical systems: molecular beam epitaxy, erosion
-
----
-
-### 2 — Random Deposition with Surface Relaxation (RDSR)
-
-Combines random deposition with local surface relaxation: deposited particles preferentially occupy the lowest-energy site among themselves and their neighbors (energy minimization).
-
-**Scaling relation:**
-$$w(t) \sim t^\beta, \quad \beta \approx 0.25 \text{ (Edwards-Wilkinson class)}$$
-
-**Family-Vicsek scaling collapse:**
-$$\frac{w(t, L)}{w_{\text{sat}}} = f\left(\frac{t}{L^z}\right), \quad z = 2$$
-
-**Result plots:**
-
-| Width vs Time | Mean Height | Power-Law Fit | Scaling Collapse |
+| Class, in one dimension | Roughness and size, $`\alpha`$ | Roughness and time, $`\beta`$ | Time and size, $`z`$ |
 |---|---|---|---|
-| ![Variance RDSR](figures/varianzasRDSR.png) | ![Mean RDSR](figures/mediasRDSR.png) | ![Fit RDSR](figures/ajusteRDSR.png) | ![Collapse RDSR](figures/colapsoRDSR.png) |
+| Edwards–Wilkinson | 1/2 | 1/4 | 2 |
+| Kardar–Parisi–Zhang | 1/2 | 1/3 | 3/2 |
 
-**Key features:**
-- Smoother interfaces than pure RD due to relaxation
-- Different universality class: **Edwards-Wilkinson (EW)**
-- Width grows as $t^{1/4}$ — much slower than RD
-- Demonstrates how microscopic mechanisms determine universal behavior
-- Exponents match theoretical predictions to $\sim 1\%$ accuracy
+Any object with the methods `flat(shape)` and `advance(heights, near, start, stop, rng)` is a model too.
 
----
+## Examples
 
-### 3 — Wetting with Repulsive Interaction
+The picture above is [`deposit.py`](examples/deposit.py).
 
-Nonlinear PDE model for thin film wetting dynamics with power-law repulsive interaction (van der Waals forces).
+[`classes.py`](examples/classes.py): two models, and all their sizes on one curve.
 
-**Governing equation:**
-$$\frac{\partial h}{\partial t} = \partial_x^2 h + \frac{1}{(h + \epsilon)^{p+1}} + F + \sqrt{2D}\xi(x,t)$$
+<img width="700" alt="Roughness against time for four sizes in two models, and the same data on a single curve for each one" src="docs/images/classes.png">
 
-where:
-- $h(x,t)$ = film thickness
-- $p$ = repulsion power law
-- $\epsilon$ = regularization (prevents singularities)
-- $F$ = external force (tuned near critical point)
-- $\xi$ = Gaussian white noise
+[`tracy_widom.py`](examples/tracy_widom.py): the heights have the same statistics as the largest eigenvalue of a random matrix, and they remember how the surface started. The lines are the exact results for long times, without a fit. The points of the second case are still a little to the right at this time.
 
-**Critical exponent relationship:**
-$$\theta = \frac{1}{p+2}$$
+<img width="640" alt="Distribution of the heights from a flat surface and from a point, on the two curves of Tracy and Widom" src="docs/images/tracy_widom.png">
 
-**Result plot:**
+[`wetting.py`](examples/wetting.py): thickness of a film on a substrate that repels its surface with a force $`1/h^{p+1}`$. It grows with the exponent $`1/(p+2)`$ until the noise takes over, at $`p = 2`$.
 
-| Critical Exponent vs Interaction Strength |
-|---|
-| ![Theta vs p](figures/thetaEnFuncioDep.png) |
+<img width="760" alt="Thickness against time for three forces, and its exponent against p, which goes down to one quarter and stays there" src="docs/images/wetting.png">
 
-**Key features:**
-- Critical dynamics: exponent depends on microscopic interactions
-- Demonstrates how power-law interactions determine universality
-- Linear collapse between numerical and theoretical exponents
-- Models: substrate wetting, capillary flows, thin film instabilities
+[`surfaces.py`](examples/surfaces.py): four rules in two dimensions.
 
----
+<img width="860" alt="Four maps of heights: noise, small grains, large smooth regions with fine grain, and round hills" src="docs/images/surfaces.png">
 
-## Running Simulations
+## Accuracy
 
-### Installation
+| Quantity | Reference | Difference |
+|---|---|---|
+| Roughness of the linear equation | exact sum over waves | 0.1%, the statistical error |
+| Variance of the heights of `SingleStep` from a flat surface | exact, 0.402 $`t^{2/3}`$ [1] | 0.2%, with an error of 1% |
+| Skewness of the same heights at $`t = 1000`$ | −0.2935 for long times | −0.278 |
+| Square of the final roughness of the KPZ equation in one dimension | exact | 1%, the statistical error |
+| Thickness of a film without noise | formula | 1e-4 |
+| Exponent of a wetting film, for $`p`$ from 0 to 4 | the larger of $`1/(p+2)`$ and 1/4 [2] | 0.013 or less |
 
-```bash
-pip install numpy scipy matplotlib numba
-```
+A particle takes 3 to 22 ns in one thread, so a surface of 1000 sites grows 1000 layers in about 0.01 s.
 
-### Quick Start
+How it works is in [`docs/method.md`](docs/method.md).
 
-```bash
-# Random Deposition
-python scripts/run_rd.py
+## Limits
 
-# Random Deposition with Surface Relaxation  
-python scripts/run_rdsr.py
+- The exponents of a simulation are lower or higher than the ones for long times and large sizes. Look at `local_exponent` before a fit.
+- `Ballistic` gets to its class very slowly. Between $`t = 100`$ and $`t = 1000`$ its exponent is still about 0.30.
+- The continuum equation uses a grid of unit step and the method of Euler. With a large slope it diverges, and the program says so.
+- The surface has one height at each site: no holes below it, and no overhangs.
 
-# Wetting dynamics
-python scripts/run_wetting.py
-```
+## Contributing
 
-All scripts generate PNG figures in `figures/` directory and print numerical results to terminal.
-
-### Parameters
-
-Each script allows parameter customization at the top:
-
-**`run_rd.py` / `run_rdsr.py`:**
-- `L_list` — System sizes (in lattice sites)
-- `runs` — Number of independent realizations
-- `tmin, tmax, nt` — Time sampling (logarithmic)
-
-**`run_wetting.py`:**
-- `L` — 1D domain size
-- `dt` — Time step
-- `p` — Interaction power law (0 to 5)
-- `nruns` — Averaging over realizations
-
-## Technical Details
-
-### Performance
-
-- **Numba JIT compilation** accelerates Python code to near-C speeds
-- Parallel execution with `@njit(parallel=True)` for averaging loops
-- Typical runtimes:
-  - RD: ~30 seconds (500 runs, 4 sizes)
-  - RDSR: ~20 seconds (400 runs, 4 sizes)
-  - Wetting: ~60 seconds (20 values of p, 100 runs each)
-
-### Numerical Schemes
-
-- **RD/RDSR:** Discrete model — direct particle deposition
-- **Wetting:** Semi-implicit finite differences (1D Laplacian with periodic BCs)
-- **Time sampling:** Logarithmic spacing to capture multi-scale dynamics
-
-## Dependencies
-
-| Package | Purpose |
-|---------|---------|
-| `numpy` | Numerical arrays and linear algebra |
-| `matplotlib` | Visualization and figure generation |
-| `numba` | JIT compilation for fast simulations |
-| `scipy` | Scientific computing utilities |
-
-## Physical Interpretation
-
-### Universality Classes
-
-The three models demonstrate two fundamental universality classes:
-
-| Class | Model | β | Mechanism | Examples |
-|-------|-------|---|-----------|----------|
-| KPZ | RD | 0.5 | Uncorrelated deposition | MBE, erosion |
-| EW | RDSR | 0.25 | Local relaxation | Diffusion, coarsening |
-| Custom | Wetting | θ(p) | Power-law interactions | Thin films, capillary flows |
-
-### Scaling Collapse
-
-The **Family-Vicsek scaling collapse** in RDSR validates the existence of a single universal scaling function:
-
-$$w(t, L) \approx L^{1/2} \cdot f(t/L^2)$$
-
-where $f(x) \sim x^{1/4}$ for $x \ll 1$ (growth) and $f(x) \to \text{const}$ for $x \gg 1$ (saturation).
-
----
+See [CONTRIBUTING.md](CONTRIBUTING.md). The original coursework is in the tag [`coursework`](https://github.com/Alisama20/surfgrowth/tree/coursework).
 
 ## References
 
-### Key Papers
-
-1. **Kardar, Parisi, Zhang (1986)** — Dynamic scaling of growing interfaces  
-   *Phys. Rev. Lett.* 56, 889
-
-2. **Family, Vicsek (1985)** — Scaling of the active zone in the Eden process on percolation networks  
-   *J. Phys. A* 18, L75
-
-3. **Edwards, Wilkinson (1982)** — The surface statistics of a granular aggregate  
-   *Proc. R. Soc. London A* 381, 17
-
-### Theoretical Background
-
-- Bray, A. J., Derrida, B., & Godreche, C. (1994). Non-equilibrium statistical mechanics of interface growth
-- Krug, J. (1997). Origins of scale invariance in growth processes
-- Schmittmann, B., & Zia, R. K. (1995). Statistical mechanics of driven diffusive systems
-
----
-
-## Course Information
-
-**Subject:** Fenómenos Críticos y Cooperativos  
-**Program:** Renormalización — Máster Universitario en Física y Matemáticas (Fisymat)  
-**Institution:** Universidad de Granada  
-
-This repository implements core concepts from the Critical Phenomena course, demonstrating how symmetries, scaling, and universality emerge in complex non-equilibrium systems. The simulations connect microscopic dynamics to macroscopic critical behavior through renormalization group ideas and scaling theory.
-
----
+1. A. Borodin, P. L. Ferrari, M. Prähofer and T. Sasamoto, *Journal of Statistical Physics* **129**, 1055 (2007).
+2. R. Lipowsky, *Physical Review B* **32**, 1731 (1985).
 
 ## Author
 
 **A. S. Amari Rabah**
 
-Developed as part of the coursework for *Critical and Cooperative Phenomena: Renormalisation Group* —
-Master's Degree in Physics and Mathematics (Fisymat),
-University of Granada, Spain.
+Project began as part of the coursework for *Critical and Cooperative Phenomena: Renormalisation Group* — Master's Degree in Physics and Mathematics (Fisymat), University of Granada, Spain.
 
+## License
+
+[MIT](LICENSE)

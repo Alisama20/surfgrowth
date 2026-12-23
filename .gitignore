@@ -1,27 +1,15 @@
-# Python
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
-env/
+.venv/
 venv/
-ENV/
-*.egg-info/
-dist/
 build/
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-
-# Data and outputs
-*.txt
-*.log
-
-# System
+dist/
+uv.lock
+.coverage
+htmlcov/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
 .DS_Store
 Thumbs.db
