@@ -10,3 +10,17 @@ version: 0.2.0
 date-released: 2026-12-23
 license: MIT
 repository-code: https://github.com/Alisama20/surfgrowth
+references:
+  - type: data
+    title: "Simulation data for sputter-deposition thin-film growth"
+    authors:
+      - family-names: "Cardozo Licha"
+        given-names: "Andrés Fernando"
+      - family-names: "Carrasco"
+        given-names: "Ismael S. S."
+      - family-names: "Aarão Reis"
+        given-names: "Fábio D. A."
+    year: 2026
+    doi: 10.5281/zenodo.22969229
+    license: CC-BY-4.0
+    notes: "Used to test the predictions of fit_film"
