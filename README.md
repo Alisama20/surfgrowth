@@ -5,14 +5,20 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-A Python library for surfaces that grow with noise, such as a film of particles, a front of fire or a layer of snow. Very different rules give the same exponents, and the library measures them.
+**Simulate how a surface gets rough, and read images of thin films to find how rough a thicker one will be.**
 
+A film that is too rough is no good for a mirror, a sensor or a coating. `surfgrowth` finds the parameters of the growth from a few images, calculates the roughness at other thicknesses with its error, and warns you when the process does not allow a prediction.
+
+<img width="860" alt="Spectra of five films, and roughness against thickness for a linear process, where the fit predicts the thick films, and for another one, where it does not and there is a warning" src="docs/images/film.png">
+
+The same library simulates the growth itself, for films of particles, fronts of fire or layers of snow. Very different rules give the same exponents, and it measures them.
+
+- **Films**: from images of a microscope to the parameters of the growth, and to the roughness of a thicker film.
 - **Models** with particles, and the continuum equations of Edwards–Wilkinson and Kardar–Parisi–Zhang, in any dimension.
 - **Roughness**, structure factor and statistics of the heights, with their errors.
 - **Exponents**: fits, local slopes, and the collapse of several sizes on one curve.
 - **Exact results** to compare with, such as the distributions of Tracy and Widom.
 - **Wetting**: a film on a substrate that repels its surface.
-- **Films**: from images of a microscope to the parameters of the growth, and to the roughness of a thicker film.
 
 The loops are compiled with Numba and run in parallel.
 
@@ -74,18 +80,17 @@ from surfgrowth import Scan, fit_film
 scans = [Scan(heights, pixel=2.0, thickness=d) for heights, d in images]  # arrays, all in nm
 found = fit_film(scans)
 
-found.roughness(
-    200, size=1000, pixel=2
-)  # roughness of an image of 1000 nm at 200 nm, and its error
-found.thickness(1.5, size=1000, pixel=2)  # thickness where it gets to 1.5 nm, and its error
-found.misfit  # about one for each image if the growth is linear
+# Roughness at 200 nm in an image of 1000 nm, and its error
+found.roughness(200, size=1000, pixel=2)
+# Thickness where the roughness gets to 1.5 nm, and its error
+found.thickness(1.5, size=1000, pixel=2)
+# About one for each image if the growth is linear
+found.misfit
 ```
 
-It works for linear growth. There is a warning if the images say that the growth is something else, and then the prediction is not safe. The images can come from any reader that gives an array, such as [SurfaceTopography](https://pypi.org/project/SurfaceTopography/).
+It uses the linear theory of growth [3–5]. There is a warning if the images say that the growth is something else, and then the prediction is not safe. The images can come from any reader that gives an array, such as [SurfaceTopography](https://pypi.org/project/SurfaceTopography/).
 
-<img width="860" alt="Spectra of five films, and roughness against thickness for a linear process, where the fit predicts the thick films, and for another one, where it does not and there is a warning" src="docs/images/film.png">
-
-I tested it with 44 films that [another group](https://doi.org/10.5281/zenodo.22969229) simulated for sputtering [3]. The fit saw 10, 30 and 100 layers. This is the typical error of the roughness with more layers:
+I tested it with 44 films from an open dataset of A. F. C. Licha, I. S. S. Carrasco and F. D. A. Aarão Reis, who simulated sputtering atom by atom [6]. The fit saw 10, 30 and 100 layers. This is the typical error of the roughness with more layers:
 
 | | Films | Fit, 300 layers | Fit, 1000 layers | Power law, 300 layers | Power law, 1000 layers |
 |---|---|---|---|---|---|
@@ -165,7 +170,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). The original coursework is in the tag [`
 
 1. A. Borodin, P. L. Ferrari, M. Prähofer and T. Sasamoto, *Journal of Statistical Physics* **129**, 1055 (2007).
 2. R. Lipowsky, *Physical Review B* **32**, 1731 (1985).
-3. A. F. C. Licha, I. S. S. Carrasco and F. D. A. Aarão Reis, *Simulation data for sputter-deposition thin-film growth*, Zenodo (2026), [10.5281/zenodo.22969229](https://doi.org/10.5281/zenodo.22969229).
+3. W. M. Tong and R. S. Williams, *Annual Review of Physical Chemistry* **45**, 401 (1994).
+4. D. G. Stearns, D. P. Gaines, D. W. Sweeney and E. M. Gullikson, *Journal of Applied Physics* **84**, 1003 (1998).
+5. C. Herring, *Journal of Applied Physics* **21**, 301 (1950).
+6. A. F. C. Licha, I. S. S. Carrasco and F. D. A. Aarão Reis, *Simulation data for sputter-deposition thin-film growth*, Zenodo (2026), [10.5281/zenodo.22969229](https://doi.org/10.5281/zenodo.22969229), CC-BY 4.0.
 
 ## Author
 

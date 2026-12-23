@@ -2,6 +2,12 @@
 
 The format is the one of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The README starts with the films, and cites the theory and the open dataset of the tests. The dataset is in `CITATION.cff` too.
+
 ## [0.2.0] - 2026-12-23
 
 ### Added
