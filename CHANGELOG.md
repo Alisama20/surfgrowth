@@ -2,7 +2,7 @@
 
 The format is the one of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/).
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-12-23
 
 First version as a package. The original coursework is in the tag [`coursework`](https://github.com/Alisama20/surfgrowth/tree/coursework).
 
