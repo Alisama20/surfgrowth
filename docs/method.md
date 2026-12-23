@@ -81,6 +81,31 @@ A film grows on a substrate, and its surface feels a force $`b / h^{p+1}`$ away 
 
 The two are equal at $`p = 2`$.
 
+## Films
+
+A film gets thicker by $`d`$. Units of volume $`\Omega`$ arrive at random, and each wave of the surface decays with its own rate [12, 13]. The power spectral density is then
+
+```math
+S(k, d) = \Omega\, \frac{1 - e^{-2 r(k) d}}{2 r(k)} + S_0(k)\, e^{-2 r(k) d}, \qquad r(k) = \sum_n c_n k^n ,
+```
+
+where $`S_0`$ is the one of the substrate. The power $`n`$ says how the surface gets smoother: 1 for viscous flow, 2 for evaporation and condensation, 3 for diffusion in the volume, and 4 for diffusion on the surface [14]. `fit_film` uses 2 and 4 unless you choose others. The roughness of an image of side $`L`$ with pixels of side $`a`$ is
+
+```math
+w^2 = \int_{2\pi/L}^{\pi/a} S(k)\, \frac{k\, dk}{2\pi} .
+```
+
+The fit has these steps:
+
+1. Each image loses a plane, and is multiplied by the window of Hann, because its ends are different.
+2. The powers of the waves of the same length are together in one ring. The window mixes each wave with its neighbours. The program calculates this with the spectrum of the fit, and repeats it.
+3. The power of a random surface has an exponential distribution, so the parameters are the ones with the largest likelihood, and not the ones of least squares. A constant is added for the noise of the pixels.
+4. The errors come from 40 fits to random powers with the same mean.
+
+`misfit` compares each image with the fit in 12 bands of wavelengths. In 348 fits to linear films it was never above 2.5, so there is a warning above 3.
+
+An image with zero thickness is the substrate. Its spectrum is used as it is, so its statistical error goes to the thin films, and disappears in the thick ones.
+
 ## Tests
 
 - Formulas: random deposition, the linear equation in one and two dimensions and with bending, the steps of `SingleStep` in equilibrium, and the film without noise.
@@ -88,6 +113,8 @@ The two are equal at $`p = 2`$.
 - The final roughness of the KPZ equation, which does not depend on the slope.
 - The exponents of both classes from a collapse, and the ones of a wetting film.
 - The moments of the distributions of Tracy and Widom.
+- Images of films with known parameters: the mean of the fits, and their spread against the error that each one gives.
+- Images from the continuum equation, and a warning for the ones of `Ballistic`.
 - The compiled loops, against the same loops in Python.
 
 ## References
@@ -103,3 +130,6 @@ The two are equal at $`p = 2`$.
 9. K. Johansson, *Communications in Mathematical Physics* **209**, 437 (2000).
 10. F. Bornemann, *Mathematics of Computation* **79**, 871 (2010).
 11. R. Lipowsky, *Physical Review B* **32**, 1731 (1985).
+12. W. M. Tong and R. S. Williams, *Annual Review of Physical Chemistry* **45**, 401 (1994).
+13. D. G. Stearns, D. P. Gaines, D. W. Sweeney and E. M. Gullikson, *Journal of Applied Physics* **84**, 1003 (1998).
+14. C. Herring, *Journal of Applied Physics* **21**, 301 (1950).

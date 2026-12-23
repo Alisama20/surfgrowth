@@ -2,6 +2,15 @@
 
 The format is the one of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-23
+
+### Added
+
+- `fit_film`: the parameters of a film from images at several thicknesses, with their errors, and the roughness at any other thickness. There is a warning if the growth is not linear (#7).
+- `Scan` for an image: level, roughness, skewness and power spectral density.
+- `Film`: spectrum and roughness of a linear film, the thickness where it gets to a limit, and random surfaces with its statistics.
+- A test of the predictions with films from another group.
+
 ## [0.1.0] - 2026-12-23
 
 First version as a package. The original coursework is in the tag [`coursework`](https://github.com/Alisama20/surfgrowth/tree/coursework).
@@ -21,4 +30,5 @@ First version as a package. The original coursework is in the tag [`coursework`]
 - With equal heights, a particle rolled to the left more often than to the right (#3).
 - The collapse divided by a roughness that was still growing in the large sizes (#4).
 
+[0.2.0]: https://github.com/Alisama20/surfgrowth/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Alisama20/surfgrowth/releases/tag/v0.1.0

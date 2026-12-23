@@ -20,6 +20,10 @@ keywords = [
     "statistical-physics",
     "tracy-widom",
     "wetting",
+    "thin-films",
+    "roughness",
+    "atomic-force-microscopy",
+    "power-spectral-density",
 ]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -61,7 +65,7 @@ pattern = '\]\((?!https?://|#)'
 replacement = '](https://github.com/Alisama20/surfgrowth/blob/v$HFPR_VERSION/'
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "tests", "examples", "CHANGELOG.md", "CITATION.cff"]
+include = ["src", "tests", "examples", "benchmarks", "CHANGELOG.md", "CITATION.cff"]
 
 [tool.pytest.ini_options]
 addopts = ["--strict-config", "--strict-markers", "--doctest-modules"]
@@ -100,4 +104,4 @@ convention = "numpy"
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["D"]
-"examples/*" = ["D103"]
+"{benchmarks,examples}/*" = ["D103"]
