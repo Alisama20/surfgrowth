@@ -190,7 +190,7 @@ After a long time the square of the roughness of a cube of side $`L`$ is
 w^2 = A\, L^{2\alpha} \left(1 + \frac{B}{L}\right) .
 ```
 
-The second part is there because the sites have a size, and the power of 1 is close to the ones that other people measured [26]. `benchmarks/kpz.py` starts with all the sizes, and takes out the smallest one until the law goes through the points. The error has the noise, and also how much the exponent moves with one size less, and with another power in the second part.
+The second part is there because the sites have a size, and the power of 1 is close to the ones that other people measured in two, three and four dimensions: 1.1(3), 0.98(8) and 0.98(9) [26]. But a later work with larger surfaces found 0.56(5) in two [28]. `benchmarks/kpz.py` starts with all the sizes, and takes out the smallest one until the law goes through the points. The error has the noise, and also how much the exponent moves with one size less, and with a power from 0.7 to 1.3, or from 0.56 in two dimensions. With 0.56 the exponent in two dimensions is 0.390, and with 1 it is 0.392.
 
 ## Tests
 
@@ -237,3 +237,4 @@ The second part is there because the sites have a size, and the power of 1 is cl
 25. D. Blackman and S. Vigna, *ACM Transactions on Mathematical Software* **47**, 36 (2021).
 26. E. Marinari, A. Pagnani and G. Parisi, *Journal of Physics A* **33**, 8181 (2000).
 27. B. N. J. Persson, *Journal of Physics: Condensed Matter* **22**, 265004 (2010).
+28. A. Pagnani and G. Parisi, *Physical Review E* **92**, 010101 (2015).

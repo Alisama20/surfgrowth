@@ -137,7 +137,7 @@ metal = random_surfaces(self_affine(1e-6, 6.4e-6, 0.8), 512, pixel=0.5e-6, seed=
 seal = press(metal, 0.5e-6, 1e6, modulus=13.3e6)  # m and Pa
 
 seal.area  # 0.29: it only touches in 29 %
-seal.leak(viscosity=1e-3) * 1e5  # 3.5e-15 m3 / s, for a square of any side
+seal.leak(viscosity=1e-3) * 1e5  # 3.4e-15 m3 / s, for a square of any side
 seal.channels()  # a map with the way of the water
 ```
 
@@ -178,15 +178,20 @@ So look at the warning first. Without it, a prediction is good up to three times
 
 ## A problem without an answer
 
-The surfaces of the class of Kardar, Parisi and Zhang grow as the edge of a fire on a paper, a colony of bacteria, or many films. In one dimension everything is exact. In two, the dimension of a real film, nobody knows the exponents, and since 1989 there are formulas that try to guess them. And nobody knows if in more dimensions the surface is still rough.
+The surfaces of the class of Kardar, Parisi and Zhang grow as the edge of a fire on a paper, a colony of bacteria, or some films. In one dimension everything is exact. In two, the dimension of a real film, nobody knows the exponents, and since 1989 there are formulas that try to guess them. And nobody knows if in more dimensions the surface is still rough.
 
 `Chessboard` keeps 64 surfaces in the bits of each number, and it is about a hundred times faster than `Restricted`. So a normal computer can measure it:
 
-KPZTABLE
+| Dimensions of the surface | Exponent $`\alpha`$ | Other simulations | Formula of 1989 [22], $`2/(d+3)`$ |
+|---|---|---|---|
+| 2 | 0.392 ± 0.002 | 0.393 ± 0.003 [19], 0.3869 ± 0.0004 [20] | 0.400 |
+| 3 | 0.317 ± 0.005 | 0.314 ± 0.002 [19] | 0.333 |
+| 4 | 0.255 ± 0.007 | 0.255 ± 0.003 [19] | 0.286 |
+| 5 | 0.211 ± 0.014 | 0.23 [21] | 0.250 |
 
-<img width="760" alt="KPZALT" src="docs/images/dimensions.png">
+<img width="760" alt="The roughness after a long time against the side, for surfaces of two to five dimensions, and the exponent of each one. The points are on the ones of other simulations, and below the formula of 1989" src="docs/images/dimensions.png">
 
-KPZTEXT The script is [`benchmarks/kpz.py`](benchmarks/kpz.py).
+The formula of 1989 is outside the errors in all of them, and also the one of 2021 [23], that says 0.382 in two dimensions. Some theories say that the surface is not rough above four dimensions, but in five it still is. In two, my value agrees with the one of 2000, and it is 1.2% over the one of 2015, that has surfaces up to 480 sites wide and mine up to 256. All of this took half an hour. The script is [`benchmarks/kpz.py`](benchmarks/kpz.py).
 
 ## Models
 
@@ -238,7 +243,7 @@ The picture above is [`deposit.py`](examples/deposit.py).
 | The same if the body is not elastic | 0.5 [16] | 0.51 |
 | Leak with a small roughness, against a smooth gap | theory [17] | 0.5% of the difference, with 16 pixels for the shortest wave |
 | Leak just before the last channel closes, exponent | 3.45 [18] | 0.1 |
-| Exponent $`\alpha`$ of KPZ in two, three and four dimensions | other groups [19, 20] | KPZDIFF |
+| Exponent $`\alpha`$ of KPZ in two, three and four dimensions | simulations of another group [19] | 0.3%, 1.1% and 0.1%, inside the errors |
 | Contact of one wave, and of a ball | exact [10, 11] | one pixel, and 2% |
 | Resistance of one round spot | formula [12] | 2% |
 | Resistance of a rough surface against its stiffness | exact [13] | 0.5% or less |

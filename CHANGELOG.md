@@ -10,7 +10,7 @@ The format is the one of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 - `Chessboard`: a model of the class of KPZ that grows 64 surfaces in each number of the computer (#16).
 - `exponents("KPZ", d)` for three and four dimensions.
 - `grow(..., details=False)` only measures the roughness, with less time and memory.
-- Comparisons with the seals of another group, and with the exponents of KPZ in two to six dimensions.
+- Comparisons with the seals of another group, and with the exponents of KPZ in two to five dimensions.
 
 ## [0.3.0] - 2026-12-26
 

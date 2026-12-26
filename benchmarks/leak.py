@@ -92,7 +92,7 @@ def last_channel(size: int = 128) -> None:
     pixel = 2 * np.pi / size
 
     def leak(pressure: float) -> float:
-        contact = press(x[:, None] + x, pixel, pressure, 1.0, tolerance=1e-9, steps=20_000)
+        contact = press(x[:, None] + x, pixel, pressure, 1.0, tolerance=1e-7, steps=20_000)
         return contact.leak(1.0)
 
     critical = closes(leak, 0.2, 0.25, 14)
