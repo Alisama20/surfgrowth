@@ -31,7 +31,7 @@ def exponents(name: str, dimension: int = 1) -> Exponents:
         for the linear equation with diffusion of particles.
     dimension
         Dimension of the surface. For KPZ it is exact in one, and from simulations in two
-        (Pagnani and Parisi, 2015).
+        (Pagnani and Parisi, 2015), three and four (Marinari, Pagnani and Parisi, 2000).
 
     Examples
     --------
@@ -39,8 +39,8 @@ def exponents(name: str, dimension: int = 1) -> Exponents:
     >>> exponents("EW")
     Exponents(alpha=0.5, beta=0.25, z=2.0)
     """
-    if name == "KPZ" and dimension in (1, 2):
-        alpha = 0.5 if dimension == 1 else 0.3869
+    if name == "KPZ" and dimension in (1, 2, 3, 4):
+        alpha = (0.5, 0.3869, 0.3135, 0.255)[dimension - 1]
         z = 2 - alpha
     elif name in ("EW", "MBE") and dimension >= 1:
         z = 2.0 if name == "EW" else 4.0

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Iterable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from functools import cached_property
@@ -10,7 +11,8 @@ from functools import cached_property
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from surfgrowth.models import Array, Model
+from surfgrowth import _kernels
+from surfgrowth.models import Array, Chessboard, Model, colours
 
 __all__ = ["Growth", "grow", "log_times"]
 
@@ -50,6 +52,7 @@ def grow(
     seed: int | None = None,
     start: ArrayLike | None = None,
     profiles: bool = False,
+    details: bool = True,
     threads: int | None = None,
 ) -> Growth:
     """Grow several surfaces with the same rules and measure them at some times.
@@ -72,6 +75,9 @@ def grow(
         Heights at time zero. Without it, the surface is flat.
     profiles
         Keep the heights at all the times, and not only at the last one.
+    details
+        Measure also the structure factor, and keep the heights at the last time. If you only want
+        the roughness, without them it needs less time and memory.
     threads
         Surfaces that grow at once. Without it, one for each processor.
 
@@ -94,37 +100,75 @@ def grow(
     if start is not None:
         first = np.array(np.broadcast_to(np.asarray(start), shape), dtype=first.dtype)
     near = neighbours(shape)
-    seeds = np.random.SeedSequence(seed).spawn(runs)
+    together = 64 if isinstance(model, Chessboard) else 1
+    seeds = np.random.SeedSequence(seed).spawn(-(-runs // together))
 
     def one(child: np.random.SeedSequence) -> tuple[Array, Array, Array]:
-        rng = np.random.default_rng(child)
-        heights = first.ravel().copy()
-        before = 0.0
         moments, spectrum, kept = [], [], []
-        for time in times:
-            model.advance(heights, near, before, float(time), rng)
-            before = float(time)
-            mean = heights.mean()
-            rest = heights - mean
-            moments.append([mean, *((rest**k).mean() for k in (2, 3, 4))])
-            waves = np.fft.rfftn(rest.reshape(shape))
-            spectrum.append((waves.real**2 + waves.imag**2) / rest.size)
-            if profiles or time == times[-1]:
-                kept.append(heights.reshape(shape).copy())
-        return np.array(moments), np.array(spectrum), np.array(kept)
+        for time, (powers, surfaces) in zip(
+            times, _surfaces(model, first, near, times, child), strict=True
+        ):
+            moments.append(powers)
+            keep = profiles or (details and time == times[-1])
+            for heights in surfaces if details or keep else ():
+                if details:
+                    parts = np.fft.rfftn(heights.reshape(shape) - heights.mean())
+                    spectrum.append((parts.real**2 + parts.imag**2) / heights.size)
+                if keep:
+                    kept.append(heights.reshape(shape).copy())
+        # The first index is the time, and the second one the surface.
+        waves, last = (
+            np.array(x).reshape(-1, together, *np.shape(x)[1:]) for x in (spectrum, kept)
+        )
+        return np.array(moments), waves, last
 
     # The first one compiles the loops.
     results = [one(seeds[0])]
     with ThreadPoolExecutor(threads or os.cpu_count()) as pool:
         results += pool.map(one, seeds[1:])
+    moments, spectrum, kept = ([r[k] for r in results] for k in range(3))
+    no = np.empty(0)
     return Growth(
         model=model,
         shape=shape,
         times=times,
-        moments=np.stack([moments for moments, _, _ in results]),
-        spectrum=np.sum([spectrum for _, spectrum, _ in results], axis=0) / runs,
-        profiles=np.stack([kept for _, _, kept in results], axis=1),
+        moments=np.concatenate(moments, axis=1).swapaxes(0, 1)[:runs],
+        spectrum=np.concatenate(spectrum, axis=1)[:, :runs].mean(axis=1) if details else no,
+        profiles=np.concatenate(kept, axis=1)[:, :runs] if details or profiles else no,
     )
+
+
+def _surfaces(
+    model: Model, first: Array, near: Array, times: Array, child: np.random.SeedSequence
+) -> Iterator[tuple[Array, Iterable[Array]]]:
+    """Give the moments of some surfaces at each time, with a row for each one, and the heights."""
+    begin = np.concatenate([[0.0], times[:-1]])
+    if not isinstance(model, Chessboard):
+        rng = np.random.default_rng(child)
+        heights = first.ravel().copy()
+        for start, stop in zip(begin, times, strict=True):
+            model.advance(heights, near, float(start), float(stop), rng)
+            mean = heights.mean()
+            rest = heights - mean
+            square = rest * rest
+            powers = [mean, square.mean(), (square * rest).mean(), (square * square).mean()]
+            yield np.array([powers]), (heights,)
+        return
+    if (times % 1).any():
+        raise ValueError("the times of this model must be whole numbers")
+    flat = first.ravel()
+    if (abs(flat[near] - flat[:, None]) > 1).any():
+        raise ValueError("no step of the start can be higher than one")
+    # All the bits are equal at the start, and one surface is in each bit.
+    low, high = (np.where((flat >> k) & 1, ~np.uint64(0), np.uint64(0)) for k in (0, 1))
+    top = np.full(64, flat[0])
+    state = child.generate_state(4, np.uint64).astype(np.uint64)
+    sites, before = colours(near), near.min(axis=1)
+    out = np.empty(len(flat), dtype=np.int64)
+    for start, stop in zip(begin, times, strict=True):
+        _kernels.chess_many(low, high, top, near, sites, int(stop - start), state)
+        surfaces = (_kernels.unfold(low, high, top, before, bit, out) for bit in range(64))
+        yield _kernels.measure(low, high, top, before), surfaces
 
 
 @dataclass(frozen=True)
@@ -146,6 +190,8 @@ class Growth:
         Mean square of each Fourier component over the number of sites, at each time.
     profiles
         Heights at the last time, or at all of them, for each run.
+
+    The last two are empty if they were grown without details.
     """
 
     model: Model
@@ -163,6 +209,8 @@ class Growth:
     @property
     def heights(self) -> Array:
         """Heights at the last time, for each run."""
+        if not self.profiles.size:
+            raise ValueError("these surfaces were grown without details")
         return np.asarray(self.profiles[-1])
 
     @cached_property
@@ -218,6 +266,8 @@ class Growth:
         index
             Position of the time in `times`.
         """
+        if not self.spectrum.size:
+            raise ValueError("these surfaces were grown without details")
         axes = [2 * np.pi * np.fft.fftfreq(size) for size in self.shape[:-1]]
         axes.append(2 * np.pi * np.fft.rfftfreq(self.shape[-1]))
         wave = np.sqrt(sum(axis**2 for axis in np.meshgrid(*axes, indexing="ij", sparse=True)))

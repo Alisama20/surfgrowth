@@ -5,7 +5,7 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**Grow a rough surface atom by atom, or draw one at random as rough as you want, and find out what it does: where it touches another one, how well current and heat go through, and how rough a thicker film will be.**
+**Grow a rough surface atom by atom, or draw one at random as rough as you want, and find out what it does: where it touches another one, how well current and heat go through, how much water gets out, and how rough a thicker film will be.**
 
 <img width="860" alt="An image of a real film with flat triangular grains, and a random surface with the same waves and the same heights. In red, where a flat metal touches them: 6.0 % of the film and 2.4 % of the random one. Two plots with the part that touches and the resistance against pressure" src="docs/images/contact.png">
 
@@ -14,10 +14,11 @@ A flat metal on a real film, in the first image [7]. The second one is a *twin*:
 - **Crystals**: atoms that land and jump at a real temperature, one by one. Which temperature gives a smooth film?
 - **Random surfaces** by Monte Carlo, with the spectrum and the heights that you want, or with the ones of an image.
 - **Contact**: where two rough solids touch, the gap between them, and the resistance to the current and to the heat.
+- **Seals**: how much fluid goes through the gap, by which channels, and at which pressure it stops.
 - **Films**: from images of a microscope to the parameters of the growth, and to the roughness of a thicker film.
 - **Models** with particles, and the continuum equations of Edwards–Wilkinson and Kardar–Parisi–Zhang, in any dimension.
 - **Roughness**, structure factor and statistics of the heights, with their errors.
-- **Exponents**: fits, local slopes, and the collapse of several sizes on one curve.
+- **Exponents**: fits, local slopes, and the collapse of several sizes on one curve. With `Chessboard` 64 surfaces grow at once, to measure what nobody knows how to calculate.
 - **Exact results** to compare with, such as the distributions of Tracy and Widom.
 - **Wetting**: a film on a substrate that repels its surface.
 
@@ -125,6 +126,25 @@ All the heat goes through these spots, and it is as if there was 0.9 mm more of 
 
 Without `hardness` the materials are elastic, as a rubber or a very smooth film. For two rough surfaces give the sum of their heights. The solids are thick, and there is no friction, adhesion or air between them.
 
+## How much does a seal leak?
+
+A rubber on a rough metal touches it only in some spots, and the water finds a way between them. This is the leak at 1 MPa of contact, for a difference of 1 bar in the water:
+
+```python
+from surfgrowth import press, random_surfaces, self_affine
+
+metal = random_surfaces(self_affine(1e-6, 6.4e-6, 0.8), 512, pixel=0.5e-6, seed=4)[0]
+seal = press(metal, 0.5e-6, 1e6, modulus=13.3e6)  # m and Pa
+
+seal.area  # 0.29: it only touches in 29 %
+seal.leak(viscosity=1e-3) * 1e5  # 3.4e-15 m3 / s, for a square of any side
+seal.channels()  # a map with the way of the water
+```
+
+<img width="860" alt="Three maps of the same seal. At 0.4 MPa there are many channels, at 0.9 MPa only some, and at 1.4 MPa the water goes through a few narrow ones. A plot with six seals: the leak falls from 30 ml a day to less than 0.001, and then they close" src="docs/images/seal.png">
+
+An O-ring of 100 mm with a contact of 1 mm has 100 of these squares side by side, so it loses 0.03 ml in a day. The leak falls ten times for each 0.3 MPa more. When the rubber touches in 42 % of the area, there is no way from one side to the other, and the leak stops. It is [`seal.py`](examples/seal.py).
+
 ## Images of real films
 
 With images of thin films, from an atomic force microscope for example, `fit_film` finds how fast the noise arrives and how fast the surface gets smoother. It then calculates the roughness at any other thickness:
@@ -156,6 +176,23 @@ I tested it with 44 films from an open dataset of A. F. C. Licha, I. S. S. Carra
 
 So look at the warning first. Without it, a prediction is good up to three times the thickness, and the power law of `fit_power` is the best one for a single size of the image. The fit also gives the spectrum, other sizes, the effect of the substrate and the parameters of the process. With a warning, measure a thicker film. The script is [`sputtering.py`](benchmarks/sputtering.py).
 
+## A problem without an answer
+
+The surfaces of the class of Kardar, Parisi and Zhang grow as the edge of a fire on a paper, a colony of bacteria, or some films. In one dimension everything is exact. In two, the dimension of a real film, nobody knows the exponents, and since 1989 there are formulas that try to guess them. And nobody knows if in more dimensions the surface is still rough.
+
+`Chessboard` keeps 64 surfaces in the bits of each number, and it is about a hundred times faster than `Restricted`. So a normal computer can measure it:
+
+| Dimensions of the surface | Exponent $`\alpha`$ | Other simulations | Formula of 1989 [22], $`2/(d+3)`$ |
+|---|---|---|---|
+| 2 | 0.392 ± 0.002 | 0.393 ± 0.003 [19], 0.3869 ± 0.0004 [20] | 0.400 |
+| 3 | 0.317 ± 0.005 | 0.314 ± 0.002 [19] | 0.333 |
+| 4 | 0.255 ± 0.007 | 0.255 ± 0.003 [19] | 0.286 |
+| 5 | 0.211 ± 0.014 | 0.23 [21] | 0.250 |
+
+<img width="760" alt="The roughness after a long time against the side, for surfaces of two to five dimensions, and the exponent of each one. The points are on the ones of other simulations, and below the formula of 1989" src="docs/images/dimensions.png">
+
+The formula of 1989 is outside the errors in all of them, and also the one of 2021 [23], that says 0.382 in two dimensions. Some theories say that the surface is not rough above four dimensions, but in five it still is. In two, my value agrees with the one of 2000, and it is 1.2% over the one of 2015, that has surfaces up to 480 sites wide and mine up to 256. All of this took half an hour. The script is [`benchmarks/kpz.py`](benchmarks/kpz.py).
+
 ## Models
 
 | Model | Rule | Class |
@@ -164,6 +201,7 @@ So look at the warning first. Without it, a prediction is good up to three times
 | `Relaxation()` | it rolls to the lowest neighbour | Edwards–Wilkinson |
 | `Ballistic()` | it sticks to the first one that it touches | KPZ |
 | `Restricted(limit)` | it only stays if the steps are low | KPZ |
+| `Chessboard()` | the same, but half of the sites try at once: the fastest one | KPZ |
 | `SingleStep(up, down)` | a valley becomes a hill, or a hill a valley | KPZ, or Edwards–Wilkinson if both are equal |
 | `Continuum(tension, slope, bending, force, noise, wall)` | equation with noise | depends on the terms |
 | `Crystal(temperature, rate, hop, bond, step)` | the atoms jump at a real temperature | depends on the energies |
@@ -201,6 +239,11 @@ The picture above is [`deposit.py`](examples/deposit.py).
 |---|---|---|
 | Distance between the islands in 50 films of copper, with one parameter | measured, from 213 to 263 K [8] | 14%, the typical one |
 | Part of a rough surface that touches, at two pressures and for three exponents | simulations of another group [9] | 2% to 5% more, with a shorter range of waves |
+| Part of the area where a seal closes | simulations of another group, 0.42(5) [16] | 0.44 |
+| The same if the body is not elastic | 0.5 [16] | 0.51 |
+| Leak with a small roughness, against a smooth gap | theory [17] | 0.5% of the difference, with 16 pixels for the shortest wave |
+| Leak just before the last channel closes, exponent | 3.45 [18] | 0.1 |
+| Exponent $`\alpha`$ of KPZ in two, three and four dimensions | simulations of another group [19] | 0.3%, 1.1% and 0.1%, inside the errors |
 | Contact of one wave, and of a ball | exact [10, 11] | one pixel, and 2% |
 | Resistance of one round spot | formula [12] | 2% |
 | Resistance of a rough surface against its stiffness | exact [13] | 0.5% or less |
@@ -218,7 +261,7 @@ The picture above is [`deposit.py`](examples/deposit.py).
 
 A particle takes 3 to 22 ns in one thread, so a surface of 1000 sites grows 1000 layers in about 0.01 s.
 
-The first two rows are [`copper.py`](benchmarks/copper.py) and [`contact.py`](benchmarks/contact.py), and the others are tests. How it works is in [`docs/method.md`](docs/method.md).
+The first seven rows are scripts in [`benchmarks/`](benchmarks), and the others are tests. How it works is in [`docs/method.md`](docs/method.md).
 
 ## Limits
 
@@ -252,6 +295,14 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). The original coursework is in the tag [`
 13. J. R. Barber, *Bounds on the electrical resistance between contacting elastic rough bodies*, *Proceedings of the Royal Society A* **459**, 53 (2003).
 14. J. A. Venables, G. D. T. Spiller and M. Hanbücken, *Nucleation and growth of thin films*, *Reports on Progress in Physics* **47**, 399 (1984).
 15. K. J. Caspersen, C. R. Stoldt, A. R. Layson, M. C. Bartelt, P. A. Thiel and J. W. Evans, *Physical Review B* **63**, 085401 (2001).
+16. W. B. Dapp, A. Lücke, B. N. J. Persson and M. H. Müser, *Self-affine elastic contacts: percolation and leakage*, *Physical Review Letters* **108**, 244301 (2012). [doi:10.1103/PhysRevLett.108.244301](https://doi.org/10.1103/PhysRevLett.108.244301)
+17. B. N. J. Persson, *Fluid dynamics at the interface between contacting elastic solids with randomly rough surfaces*, *Journal of Physics: Condensed Matter* **22**, 265004 (2010). [doi:10.1088/0953-8984/22/26/265004](https://doi.org/10.1088/0953-8984/22/26/265004)
+18. W. B. Dapp and M. H. Müser, *Fluid leakage near the percolation threshold*, *Scientific Reports* **6**, 19513 (2016). [doi:10.1038/srep19513](https://doi.org/10.1038/srep19513)
+19. E. Marinari, A. Pagnani and G. Parisi, *Critical exponents of the KPZ equation via multi-surface coding numerical simulations*, *Journal of Physics A* **33**, 8181 (2000). [doi:10.1088/0305-4470/33/46/303](https://doi.org/10.1088/0305-4470/33/46/303)
+20. A. Pagnani and G. Parisi, *Numerical estimate of the Kardar-Parisi-Zhang universality class in (2+1) dimensions*, *Physical Review E* **92**, 010101 (2015). [doi:10.1103/PhysRevE.92.010101](https://doi.org/10.1103/PhysRevE.92.010101)
+21. S. G. Alves, T. J. Oliveira and S. C. Ferreira, *Universality of fluctuations in the Kardar-Parisi-Zhang class in high dimensions and its upper critical dimension*, *Physical Review E* **90**, 020103 (2014). [doi:10.1103/PhysRevE.90.020103](https://doi.org/10.1103/PhysRevE.90.020103)
+22. J. M. Kim and J. M. Kosterlitz, *Growth in a restricted solid-on-solid model*, *Physical Review Letters* **62**, 2289 (1989). [doi:10.1103/PhysRevLett.62.2289](https://doi.org/10.1103/PhysRevLett.62.2289)
+23. M. S. Gomes-Filho, A. L. A. Penna and F. A. Oliveira, *The Kardar-Parisi-Zhang exponents for the 2 + 1 dimensions*, *Results in Physics* **26**, 104435 (2021). [doi:10.1016/j.rinp.2021.104435](https://doi.org/10.1016/j.rinp.2021.104435)
 
 ## Author
 

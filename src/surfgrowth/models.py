@@ -12,6 +12,7 @@ from surfgrowth import _kernels
 
 __all__ = [
     "Ballistic",
+    "Chessboard",
     "Continuum",
     "Model",
     "RandomDeposition",
@@ -120,6 +121,49 @@ class Restricted(_Lattice):
         """Grow the surface between two times."""
         count = _count(len(heights), start, stop)
         _kernels.restrict(heights, near, count, self.limit, rng)
+
+
+@dataclass(frozen=True)
+class Chessboard(_Lattice):
+    """The model of `Restricted`, but half of the sites try at the same time. Class of KPZ.
+
+    First the black sites of a chessboard, and then the white ones. Each one tries with a
+    probability of a half, and it only grows if no step gets higher than one. A unit of time is a
+    try of all the sites, so the times are whole numbers.
+
+    `grow` puts 64 surfaces in the bits of each number of the computer, and it is about a hundred
+    times faster than with `Restricted`. The exponents are the same.
+    """
+
+    def flat(self, shape: tuple[int, ...]) -> Array:
+        """Return the heights at the start."""
+        if any(size % 2 for size in shape):
+            raise ValueError("the size must be even")
+        return super().flat(shape)
+
+    def advance(
+        self, heights: Array, near: Array, start: float, stop: float, rng: np.random.Generator
+    ) -> None:
+        """Grow the surface between two times."""
+        _kernels.chess(heights, near, colours(near), _whole(stop) - _whole(start), rng)
+
+
+def colours(near: NDArray[np.int64]) -> NDArray[np.int64]:
+    """Return the black sites of a chessboard and the white ones, from the neighbours."""
+    white = np.full(len(near), -1)
+    white[0], todo = 0, np.array([0])
+    while len(todo):
+        there = np.unique(near[todo])
+        new = there[white[there] < 0]
+        white[new] = 1 - white[todo[0]]
+        todo = new
+    return np.array([np.flatnonzero(white == 0), np.flatnonzero(white == 1)])
+
+
+def _whole(time: float) -> int:
+    if time != round(time):
+        raise ValueError("the times must be whole numbers")
+    return round(time)
 
 
 @dataclass(frozen=True)

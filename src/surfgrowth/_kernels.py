@@ -8,6 +8,9 @@ from numpy.typing import NDArray
 
 Heights = NDArray[np.int64]
 Table = NDArray[np.int64]
+Words = NDArray[np.uint64]
+
+_SHIFTS = tuple(np.uint64(k) for k in (23, 41, 17, 45, 19))
 
 
 @njit(nogil=True, cache=True)
@@ -59,6 +62,105 @@ def restrict(
                 break
         else:
             heights[site] = top
+
+
+@njit(nogil=True, cache=True)
+def chess(
+    heights: Heights, near: Table, colours: Table, sweeps: int, rng: np.random.Generator
+) -> None:
+    """Try half of the sites of one colour, and then half of the other. No step is higher than 1."""
+    for _ in range(sweeps):
+        for sites in colours:
+            for site in sites:
+                if rng.random() < 0.5 and heights[near[site]].min() >= heights[site]:
+                    heights[site] += 1
+
+
+@njit(nogil=True, cache=True)
+def chess_many(
+    low: Words, high: Words, top: Heights, near: Table, colours: Table, sweeps: int, state: Words
+) -> None:
+    """Do the same as `chess` with 64 surfaces, one in each bit.
+
+    A step can only be -1, 0 or 1, so the last two bits of the heights are enough: ``low`` and
+    ``high``. The first site also has its whole height, in ``top``. The random numbers are the ones
+    of xoshiro256++, of D. Blackman and S. Vigna.
+    """
+    a, b, c, d = state
+    r23, r41, r17, r45, r19 = _SHIFTS
+    for _ in range(sweeps):
+        for sites in colours:
+            for site in sites:
+                one, two = low[site], high[site]
+                # The last two bits of the height minus 1. If a neighbour is there, do not grow.
+                under = ~one
+                below = two ^ under
+                stop = np.uint64(0)
+                for k in range(near.shape[1]):
+                    side = near[site, k]
+                    stop |= ~((low[side] ^ under) | (high[side] ^ below))
+                word = a + d
+                word = ((word << r23) | (word >> r41)) + a
+                kept = b << r17
+                c ^= a
+                d ^= b
+                b ^= c
+                a ^= d
+                c ^= kept
+                d = (d << r45) | (d >> r19)
+                grow = word & ~stop
+                high[site] = two ^ (one & grow)
+                low[site] = one ^ grow
+                if site == 0:
+                    for bit in range(64):
+                        top[bit] += (grow >> np.uint64(bit)) & np.uint64(1)
+    state[:] = a, b, c, d
+
+
+@njit(nogil=True, cache=True)
+def unfold(
+    low: Words, high: Words, top: Heights, before: Heights, bit: int, out: Heights
+) -> Heights:
+    """Return the heights of one of the 64 surfaces.
+
+    It goes from the first site to the other ones. The table ``before`` has a neighbour with a lower
+    number for each one.
+    """
+    place, one = np.uint64(bit), np.uint64(1)
+    out[0] = top[bit]
+    for site in range(1, len(low)):
+        last = ((low[site] >> place) & one) | (((high[site] >> place) & one) << one)
+        known = out[before[site]]
+        step = (np.int64(last) - known) & 3
+        out[site] = known + (step if step < 2 else -1)
+    return out
+
+
+@njit(nogil=True, cache=True)
+def measure(low: Words, high: Words, top: Heights, before: Heights) -> NDArray[np.float64]:
+    """Return the mean height of each of the 64 surfaces, and its moments 2, 3 and 4."""
+    found = np.empty((64, 4))
+    heights = np.empty(len(low), dtype=np.int64)
+    for bit in range(64):
+        unfold(low, high, top, before, bit, heights)
+        # The powers of whole numbers around the first site have no rounding errors.
+        first = heights[0]
+        one = two = three = four = 0
+        for height in heights:
+            step = height - first
+            one += step
+            two += step**2
+            three += step**3
+            four += step**4
+        size = len(heights)
+        mean, square, cube, fourth = one / size, two / size, three / size, four / size
+        found[bit] = (
+            first + mean,
+            square - mean**2,
+            cube - 3 * mean * square + 2 * mean**3,
+            fourth - 4 * mean * cube + 6 * mean**2 * square - 3 * mean**4,
+        )
+    return found
 
 
 @njit(nogil=True, cache=True)
