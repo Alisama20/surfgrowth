@@ -6,8 +6,8 @@ authors:
   - family-names: Amari Rabah
     given-names: A. S.
     orcid: "https://orcid.org/0009-0008-2629-7371"
-version: 0.2.0
-date-released: 2026-12-23
+version: 0.3.0
+date-released: 2026-12-26
 license: MIT
 repository-code: https://github.com/Alisama20/surfgrowth
 references:
@@ -24,3 +24,17 @@ references:
     doi: 10.5281/zenodo.22969229
     license: CC-BY-4.0
     notes: "Used to test the predictions of fit_film"
+  - type: data
+    title: "Synthesis and Characterization data of ~200 La-doped BaSnO3 thin films relevant to devices grown by molecular-beam epitaxy"
+    authors:
+      - family-names: "Parker"
+        given-names: "Nicholas"
+      - family-names: "Lee"
+        given-names: "Seungmin"
+      - family-names: "Azizie"
+        given-names: "Kathy"
+      - name: "and others"
+    year: 2026
+    doi: 10.5281/zenodo.23348710
+    license: CC-BY-4.0
+    notes: "One image is in examples/data"

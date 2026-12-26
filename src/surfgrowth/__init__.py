@@ -1,5 +1,7 @@
 """Surfaces that grow with noise: models, roughness, exponents and scaling."""
 
+from surfgrowth.contact import Contact, effective_modulus, press
+from surfgrowth.crystal import Crystal, islands
 from surfgrowth.exact import Exponents, edwards_wilkinson_width, exponents, tracy_widom
 from surfgrowth.film import Film, FilmFit, Scan, fit_film
 from surfgrowth.growth import Growth, grow, log_times
@@ -14,13 +16,16 @@ from surfgrowth.models import (
     Wall,
 )
 from surfgrowth.scaling import Collapse, PowerLaw, collapse, fit_power, local_exponent
+from surfgrowth.texture import random_surfaces, self_affine, twins
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "Ballistic",
     "Collapse",
+    "Contact",
     "Continuum",
+    "Crystal",
     "Exponents",
     "Film",
     "FilmFit",
@@ -35,11 +40,17 @@ __all__ = [
     "Wall",
     "collapse",
     "edwards_wilkinson_width",
+    "effective_modulus",
     "exponents",
     "fit_film",
     "fit_power",
     "grow",
+    "islands",
     "local_exponent",
     "log_times",
+    "press",
+    "random_surfaces",
+    "self_affine",
     "tracy_widom",
+    "twins",
 ]

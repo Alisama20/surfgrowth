@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "surfgrowth"
-description = "Surfaces that grow with noise: models, roughness, critical exponents and scaling"
+description = "Rough surfaces: grow them atom by atom, draw them at random, and find where they touch"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -24,6 +24,10 @@ keywords = [
     "roughness",
     "atomic-force-microscopy",
     "power-spectral-density",
+    "kinetic-monte-carlo",
+    "contact-mechanics",
+    "tribology",
+    "thermal-contact-resistance",
 ]
 classifiers = [
     "Development Status :: 4 - Beta",
