@@ -1,0 +1,3 @@
+`film.npz` is an image of an atomic force microscope of a film of BaSnO₃ with lanthanum, 0.5 µm wide and with 512 × 512 pixels. The heights are whole numbers, in picometres.
+
+It is one of the images of N. Parker, S. Lee, K. Azizie and others, *Synthesis and Characterization data of ~200 La-doped BaSnO3 thin films relevant to devices grown by molecular-beam epitaxy*, Zenodo (2026), [doi:10.5281/zenodo.23348710](https://doi.org/10.5281/zenodo.23348710), with the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). I only took the mean height away and changed the format of the file.

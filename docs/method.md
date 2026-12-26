@@ -106,6 +106,64 @@ The fit has these steps:
 
 An image with zero thickness is the substrate. Its spectrum is used as it is, so its statistical error goes to the thin films, and disappears in the thick ones.
 
+## Crystals
+
+`Crystal` is a kinetic Monte Carlo on a simple cubic lattice with one height at each site. The atom at the top of a site, with $`n`$ neighbours at its side, jumps in each of the four directions with the rate
+
+```math
+\nu \exp\left(-\frac{E_{hop} + n E_{bond} + E_{step}}{k T}\right),
+```
+
+and $`E_{step}`$ is only there if the jump goes to another level [15, 16]. New atoms arrive at random sites. In each step the program chooses one event, an atom that arrives or one that jumps, with a probability proportional to its rate. The time is the number of layers that have arrived. The sites are in lists by their number of neighbours, so no step is lost in atoms that cannot jump [17]. The barrier is an exception: the jump is tried with the rate without it, and accepted with $`\exp(-E_{step}/kT)`$.
+
+The rates forward and backward obey detailed balance with the energy of the bonds, so there is a test in equilibrium. In one dimension the steps between neighbours are then independent, and their mean is known.
+
+With `funnel`, an atom that arrives goes down to the lowest neighbour until there is none lower. This happens in metals even when they are very cold, and it is why they are smoother at low temperature than random deposition [18].
+
+If an island never breaks, the distance between islands depends only on the jumps that an atom does while a layer arrives. Their number goes as this ratio to the power of $`-1/3`$ [19].
+
+## Random surfaces
+
+`random_surfaces` gives a random phase and a random amplitude to each wave, with the mean power of the spectrum. The heights are then Gaussian. `self_affine` is the spectrum
+
+```math
+S(k) = 4\pi H\, w^2 \ell^2 \left(1 + k^2 \ell^2\right)^{-1-H},
+```
+
+with roughness $`w`$, length $`\ell`$ and exponent $`H`$.
+
+With `heights`, the surface must have a spectrum and a distribution of heights at the same time. The program goes from one to the other [20]: it puts the wanted strength of each wave and keeps the phases, then it puts the wanted heights and keeps their order. It repeats this 50 times. The heights are exact at the end, and the spectrum is approximate.
+
+`twins` does the same with the waves and the heights of an image, from random phases. An image has different ends, and this step would be in the spectrum as false short waves. So the program first takes away the smoothest surface that has the same step [21].
+
+The twins of an image differ less than two places of the same sample, because all of them have exactly the same waves. Take their spread as a lower limit of the error.
+
+## Contact
+
+Two rough solids are the same as a flat rigid one and an elastic one with the sum of the heights and the modulus
+
+```math
+\frac{1}{E^*} = \frac{1 - \nu_1^2}{E_1} + \frac{1 - \nu_2^2}{E_2} .
+```
+
+A pressure wave of wavenumber $`q`$ moves the surface by $`2 / (E^* q)`$ times its amplitude, so the displacement comes from a Fourier transform. The pressures $`p`$ are the ones that make the energy smallest,
+
+```math
+\frac{1}{2} \int p\, u[p] - \int p\, h, \qquad 0 \le p \le H, \qquad \langle p \rangle = p_0 ,
+```
+
+where $`H`$ is the hardness, infinite for an elastic solid. The first limit says that there is no adhesion, and the second one that the metal flows. The method is the projected gradient with the steps of Barzilai and Borwein [22]: it goes down the energy, comes back to the nearest pressures that are possible, and repeats. It stops when the gap is right at all the points with an error of 1e-4 of the roughness: zero where there is contact, positive where there is not, and negative where the metal flowed.
+
+The solids are periodic in the plane and infinitely thick. The hardness is a constant, and the metal that flows does not go anywhere, so this is only valid if it is a small part.
+
+The current goes from one solid to the other only through the spots. At the spots the potential has the same value, and far from them it is flat. The potential of a current through the surface has the same kernel $`1/q`$ as the elastic problem, so the resistance comes from a similar calculation with conjugate gradients. In elastic contacts it does not need the spots [23]:
+
+```math
+\frac{1}{R} = \frac{2}{(\rho_1 + \rho_2)\, E^*} \left| \frac{dp}{dg} \right| ,
+```
+
+with the mean gap $`g`$. The tests compare the two. The same is valid for heat, with the inverse of the conductivity in place of the resistivity.
+
 ## Tests
 
 - Formulas: random deposition, the linear equation in one and two dimensions and with bending, the steps of `SingleStep` in equilibrium, and the film without noise.
@@ -115,6 +173,9 @@ An image with zero thickness is the substrate. Its spectrum is used as it is, so
 - The moments of the distributions of Tracy and Widom.
 - Images of films with known parameters: the mean of the fits, and their spread against the error that each one gives.
 - Images from the continuum equation, and a warning for the ones of `Ballistic`.
+- Crystals: random deposition when it is cold, the steps in equilibrium, and the number of islands.
+- Random surfaces: the correlation, the roughness between two waves, and the heights.
+- Contact: one wave [24], a ball, one spot, and the resistance against the stiffness. Also that the pressures and the gaps obey their conditions.
 - The compiled loops, against the same loops in Python.
 
 ## References
@@ -133,3 +194,13 @@ An image with zero thickness is the substrate. Its spectrum is used as it is, so
 12. W. M. Tong and R. S. Williams, *Annual Review of Physical Chemistry* **45**, 401 (1994).
 13. D. G. Stearns, D. P. Gaines, D. W. Sweeney and E. M. Gullikson, *Journal of Applied Physics* **84**, 1003 (1998).
 14. C. Herring, *Journal of Applied Physics* **21**, 301 (1950).
+15. G. Ehrlich and F. G. Hudda, *Journal of Chemical Physics* **44**, 1039 (1966).
+16. R. L. Schwoebel and E. J. Shipsey, *Journal of Applied Physics* **37**, 3682 (1966).
+17. A. B. Bortz, M. H. Kalos and J. L. Lebowitz, *Journal of Computational Physics* **17**, 10 (1975).
+18. J. W. Evans, D. E. Sanders, P. A. Thiel and A. E. DePristo, *Physical Review B* **41**, 5410 (1990).
+19. J. A. Venables, G. D. T. Spiller and M. Hanbücken, *Reports on Progress in Physics* **47**, 399 (1984).
+20. T. Schreiber and A. Schmitz, *Physical Review Letters* **77**, 635 (1996).
+21. L. Moisan, *Journal of Mathematical Imaging and Vision* **39**, 161 (2011).
+22. E. G. Birgin, J. M. Martínez and M. Raydan, *SIAM Journal on Optimization* **10**, 1196 (2000).
+23. J. R. Barber, *Proceedings of the Royal Society A* **459**, 53 (2003).
+24. H. M. Westergaard, *Journal of Applied Mechanics* **6**, A49 (1939).

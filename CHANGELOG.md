@@ -2,11 +2,18 @@
 
 The format is the one of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.3.0] - 2026-12-26
+
+### Added
+
+- `Crystal`: kinetic Monte Carlo of atoms that land and jump at a real temperature, and `islands`, the size of each island (#11).
+- `random_surfaces`: Monte Carlo surfaces with any spectrum and any distribution of heights. `self_affine` is the usual spectrum, and `twins` takes both from an image (#12).
+- `press`: where two rough solids touch, for elastic materials and for metals that flow, with the gap and the resistance to the current and to the heat (#13).
+- Comparisons with measured films of copper and with the contact simulations of another group.
 
 ### Changed
 
-- The README starts with the films, and cites the theory and the open dataset of the tests. The dataset is in `CITATION.cff` too.
+- The README cites the theory and the open dataset of the tests. The dataset is in `CITATION.cff` too.
 
 ## [0.2.0] - 2026-12-23
 
