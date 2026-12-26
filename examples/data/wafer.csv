@@ -1,0 +1,19 @@
+# Spectrum of a Si(100) wafer, read from figure 4 of B. N. J. Persson and C. M. Mate,
+# Eur. Phys. J. B 97, 46 (2024), CC-BY 4.0. Its roughness is 0.14 nm in an image of 2 um.
+# log10 of the wave number (1/m), log10 of the spectrum (m^4)
+7.0,-36.3
+7.3,-36.5
+7.7,-36.75
+8.0,-36.95
+8.2,-37.1
+8.3,-37.5
+8.45,-38.0
+8.6,-38.7
+8.7,-39.2
+8.83,-39.85
+8.95,-39.85
+9.0,-40.0
+9.2,-40.3
+9.4,-40.55
+9.6,-40.85
+9.9,-41.2

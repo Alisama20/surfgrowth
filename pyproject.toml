@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "surfgrowth"
-description = "Rough surfaces: grow them atom by atom, draw them at random, and find where they touch and how much a seal leaks"
+description = "Rough surfaces: grow them atom by atom, draw them at random, and find where they touch, if they stick, and how much a seal leaks"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -26,7 +26,9 @@ keywords = [
     "power-spectral-density",
     "kinetic-monte-carlo",
     "contact-mechanics",
+    "adhesion",
     "tribology",
+    "wafer-bonding",
     "thermal-contact-resistance",
     "seals",
     "leakage",

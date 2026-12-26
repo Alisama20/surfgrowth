@@ -156,7 +156,7 @@ A pressure wave of wavenumber $`q`$ moves the surface by $`2 / (E^* q)`$ times i
 \frac{1}{2} \int p\, u[p] - \int p\, h, \qquad 0 \le p \le H, \qquad \langle p \rangle = p_0 ,
 ```
 
-where $`H`$ is the hardness, infinite for an elastic solid. The first limit says that there is no adhesion, and the second one that the metal flows. The method is the projected gradient with the steps of Barzilai and Borwein [22]: it goes down the energy, comes back to the nearest pressures that are possible, and repeats. It stops when the gap is right at all the points with an error of 1e-4 of the roughness: zero where there is contact, positive where there is not, and negative where the metal flowed.
+where $`H`$ is the hardness, infinite for an elastic solid. The first limit says that there is no adhesion, which is in the next section, and the second one that the metal flows. The method is the projected gradient with the steps of Barzilai and Borwein [22]: it goes down the energy, comes back to the nearest pressures that are possible, and repeats. It stops when the gap is right at all the points with an error of 1e-4 of the roughness: zero where there is contact, positive where there is not, and negative where the metal flowed.
 
 The solids are periodic in the plane and infinitely thick. The hardness is a constant, and the metal that flows does not go anywhere, so this is only valid if it is a small part.
 
@@ -167,6 +167,30 @@ The current goes from one solid to the other only through the spots. At the spot
 ```
 
 with the mean gap $`g`$. The tests compare the two. The same is valid for heat, with the inverse of the conductivity in place of the resistivity.
+
+## Adhesion
+
+Two surfaces at a distance $`g`$ attract each other with the pressure $`(w/\rho)\, e^{-g/\rho}`$, where $`w`$ is the energy to separate a unit of area and $`\rho`$ the reach. With another form of the attraction and the same $`w`$ and $`\rho`$ the results are similar [30]. Now the unknown is the gap, and its energy is
+
+```math
+\frac{1}{2} \int (g + h - \bar{g} - \bar{h})\, K[g + h] + \int p_0\, g - w \int e^{-g/\rho} , \qquad g \ge 0 ,
+```
+
+where $`K`$ is the inverse of the elastic response of above. The method is conjugate gradients, with the elastic response as a preconditioner, and it begins again from the slope when a step does not go down. It stops when the pressures are in balance: where there is a gap the elastic pressure is the attraction, and where they touch it can only be larger.
+
+There can be more than one minimum. Two bodies jump into contact when they come together, and they jump out later when they separate. So `press` begins with the bodies far from each other, and `pull` goes on from there, with small steps of the mean distance between them. The machine is very stiff, so a part of the contact can open without all of it.
+
+The edge of a spot has a width of about $`E^* \rho^2 / w`$. If it is less than a pixel, the edge stays at one line of pixels, and the force to separate a wave is 10 % too high. With two pixels the error is 1.4 %, and with four it is 0.4 %.
+
+A film of water between two surfaces that it wets pulls with the pressure of Laplace, $`\gamma / r`$, until the gap is $`2r`$, where $`r`$ is the radius of Kelvin
+
+```math
+r = \frac{\gamma\, v}{k T \ln (1/H)}
+```
+
+for a relative humidity $`H`$ and a molecule of volume $`v`$ [31]. `capillary` gives the exponential attraction with the same energy, $`2\gamma`$, and the same mean distance, $`r`$.
+
+The energy to join two wafers is the area below the curve of `pull`, from zero load until they are far. The surfaces have the spectrum of a wafer, read from a figure [31], from 0.8 to 205 nm. The shortest waves are as long as some atoms, so an elastic solid is only an approximation there.
 
 ## Leak of a seal
 
@@ -204,6 +228,7 @@ The second part is there because the sites have a size, and the power of 1 is cl
 - Crystals: random deposition when it is cold, the steps in equilibrium, and the number of islands.
 - Random surfaces: the correlation, the roughness between two waves, and the heights.
 - Contact: one wave [24], a ball, one spot, and the resistance against the stiffness. Also that the pressures and the gaps obey their conditions.
+- Adhesion: the pressure of a wave for any area [29], a ball between its two limits, two flat bodies, and the balance of the forces of a rough surface.
 - Leak: flat bodies, scratches along and across the fluid, a chessboard of two gaps, a small roughness [27], and small networks against the inverse of their matrix.
 - `Chessboard`: bit by bit against 64 surfaces with whole numbers, and the roughness of small rings against all their shapes.
 - The compiled loops, against the same loops in Python.
@@ -238,3 +263,6 @@ The second part is there because the sites have a size, and the power of 1 is cl
 26. E. Marinari, A. Pagnani and G. Parisi, *Journal of Physics A* **33**, 8181 (2000).
 27. B. N. J. Persson, *Journal of Physics: Condensed Matter* **22**, 265004 (2010).
 28. A. Pagnani and G. Parisi, *Physical Review E* **92**, 010101 (2015).
+29. K. L. Johnson, *International Journal of Solids and Structures* **32**, 423 (1995).
+30. M. H. Müser, *Beilstein Journal of Nanotechnology* **5**, 419 (2014).
+31. B. N. J. Persson and C. M. Mate, *European Physical Journal B* **97**, 46 (2024).

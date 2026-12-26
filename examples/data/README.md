@@ -1,3 +1,5 @@
 `film.npz` is an image of an atomic force microscope of a film of BaSnO₃ with lanthanum, 0.5 µm wide and with 512 × 512 pixels. The heights are whole numbers, in picometres.
 
 It is one of the images of N. Parker, S. Lee, K. Azizie and others, *Synthesis and Characterization data of ~200 La-doped BaSnO3 thin films relevant to devices grown by molecular-beam epitaxy*, Zenodo (2026), [doi:10.5281/zenodo.23348710](https://doi.org/10.5281/zenodo.23348710), with the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). I only took the mean height away and changed the format of the file.
+
+`wafer.csv` is the spectrum of the roughness of a silicon wafer. I read it from figure 4 of B. N. J. Persson and C. M. Mate, *Role of humidity and surface roughness on direct wafer bonding*, European Physical Journal B **97**, 46 (2024), [doi:10.1140/epjb/s10051-024-00680-w](https://doi.org/10.1140/epjb/s10051-024-00680-w), with the license [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
