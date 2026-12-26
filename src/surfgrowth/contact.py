@@ -10,6 +10,8 @@ import numpy as np
 from numba import njit
 from numpy.typing import ArrayLike, NDArray
 from scipy import fft
+from scipy.sparse import coo_array, diags_array
+from scipy.sparse.linalg import splu
 
 from surfgrowth.models import Array
 
@@ -103,6 +105,127 @@ class Contact:
             voltage += step * answer
         return float(level / current.mean() * resistivity)
 
+    def leak(self, viscosity: float, axis: int = 1) -> float:
+        r"""Volume of a fluid that goes through the gap in a unit of time, in a square seal.
+
+        It is for a difference of pressure of 1. For a seal of another shape, multiply it by the
+        difference of pressure and by the length of the seal, and divide it by its width. It is 0
+        if the contact closes all the ways.
+
+        Parameters
+        ----------
+        viscosity
+            The one of the fluid, for example 1e-3 Pa s for water and 1.8e-5 for air.
+        axis
+            Direction of the flow. It is only important if the scratches of the surface have one.
+
+        Notes
+        -----
+        It solves the equation of Reynolds, :math:`\nabla \cdot (g^3 \nabla p) = 0`, where
+        :math:`g` is the gap. The flow is slow, the fluid does not change its volume and its
+        pressure is much lower than the one of the contact, so it does not open the gap.
+        """
+        if viscosity <= 0:
+            raise ValueError("the viscosity must be positive")
+        return float(self._current(axis)[0].mean()) / (12 * viscosity)
+
+    def channels(self, axis: int = 1) -> Floats:
+        """Return where the fluid goes: how much of it crosses each pixel, in any direction.
+
+        It is multiplied by 12 times the viscosity, for a difference of pressure of 1 along the
+        square. So between two flat bodies it is the cube of the gap.
+
+        Parameters
+        ----------
+        axis
+            Direction of the difference of pressure.
+        """
+        return np.asarray(np.hypot(*self._current(axis)))
+
+    def _current(self, axis: int) -> tuple[Floats, Floats]:
+        """Return the current along the axis, and the one across it."""
+        if axis not in (0, 1):
+            raise ValueError("the axis must be 0 or 1")
+        gap = self.gap if axis == 1 else self.gap.T
+        largest = float(gap.max()) or 1.0
+        along, across = _flow(np.ascontiguousarray(gap / largest) ** 3) * largest**3
+        return (along, across) if axis == 1 else (along.T, across.T)
+
+
+def _flow(cells: Floats) -> Floats:
+    """Return the current in each cell along the rows and across them, from its conductance.
+
+    The ends are joined. The pressure falls by 1 for each cell, and by something else that has the
+    period of the sheet.
+    """
+    # The pools that are closed do not carry anything, and without them there is less to solve.
+    pool = _pools(cells > 0).ravel()
+    size = cells.size
+    here = np.arange(size).reshape(cells.shape)
+    ends = np.concatenate([np.roll(here, -1, axis=k).ravel() for k in (1, 0)])
+    starts = np.tile(here.ravel(), 2)
+    one, two = cells.ravel()[starts], cells.ravel()[ends]
+    keep = (pool[starts] > 0) & (pool[ends] > 0)
+    if not keep.any():
+        return np.zeros((2, *cells.shape))
+    fall = np.repeat([1.0, 0.0], size)
+    links = np.zeros(2 * size)
+    links[keep] = 2 * one[keep] * two[keep] / (one + two)[keep]  # two halves in series
+    table = coo_array((links[keep], (starts[keep], ends[keep])), shape=(size, size)).tocsr()
+    table = table + table.T
+    # The pressure of a pool can be any number, so choose it in one of its cells.
+    free = pool > 0
+    free[np.unique(pool, return_index=True)[1]] = False
+    push = np.bincount(ends, links * fall, size) - np.bincount(starts, links * fall, size)
+    matrix = (diags_array(table.sum(axis=0)) - table).tocsr()[free][:, free].tocsc()
+    solver = splu(matrix, "MMD_AT_PLUS_A", diag_pivot_thresh=0.0, options={"SymmetricMode": True})
+    pressure = np.zeros(size)
+    pressure[free] = solver.solve(push[free])
+    current = (links * (fall + pressure[starts] - pressure[ends])).reshape(2, *cells.shape)
+    # In the middle of a cell it is the mean of what comes in and what goes out.
+    along, across = current
+    return np.asarray(
+        np.stack([along + np.roll(along, 1, axis=1), across + np.roll(across, 1, axis=0)]) / 2
+    )
+
+
+@njit(nogil=True, cache=True)
+def _pools(free: NDArray[np.bool_]) -> NDArray[np.int64]:
+    """Give a number to each group of cells that goes from one side to the other, and 0 to the rest.
+
+    It walks from cell to cell without joining the ends. If it comes back to a cell from another
+    copy of the sheet, the group crosses it.
+    """
+    rows, columns = free.shape
+    pool = np.zeros((rows, columns), np.int64)
+    column = np.zeros((rows, columns), np.int64)  # without joining the ends
+    stack = np.empty(rows * columns, np.int64)
+    count = 0
+    for first in range(rows * columns):
+        i, j = first // columns, first % columns
+        if not free[i, j] or pool[i, j] != 0:
+            continue
+        count += 1
+        pool[i, j], column[i, j] = count, j
+        stack[0], seen, done, crosses = first, 1, 0, False
+        while done < seen:
+            i, j = stack[done] // columns, stack[done] % columns
+            done += 1
+            for a, b in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+                k, m = (i + a) % rows, (j + b) % columns
+                if not free[k, m]:
+                    continue
+                if pool[k, m] == 0:
+                    pool[k, m], column[k, m] = count, column[i, j] + b
+                    stack[seen] = k * columns + m
+                    seen += 1
+                elif column[k, m] != column[i, j] + b:
+                    crosses = True
+        if not crosses:
+            for s in stack[:seen]:
+                pool[s // columns, s % columns] = -1
+    return np.maximum(pool, 0)
+
 
 def _green(shape: tuple[int, ...], pixel: float, modulus: float) -> Floats:
     """Displacement of an elastic body for each wave of the pressure."""
@@ -183,13 +306,11 @@ def press(
         # Go down the energy, and back to the nearest pressures that are possible.
         way = _nearest(force - step * gap, load, limit) - force
         bend = _respond(green, way)
-        past.append(float((force * (gap - surface)).sum()) / 2)
-        slope, curve = float((way * gap).sum()), float((way * bend).sum())
-        good = past[-1] + slope + curve / 2 <= max(past) + 1e-4 * slope
-        part = 1.0 if good else min(1.0, -slope / curve)
-        force += part * way
-        gap += part * bend
-        step = float((way**2).sum()) / curve
+        energy, slope, curve, square = _sums(force, gap, way, bend, surface)
+        past.append(energy)
+        good = energy + slope + curve / 2 <= max(past) + 1e-4 * slope
+        _move(force, gap, way, bend, 1.0 if good else min(1.0, -slope / curve))
+        step = square / curve
     else:
         warnings.warn("the contact did not converge: use more steps", stacklevel=2)
     left = np.where(force > 0, 0.0, np.maximum(gap - level, 0.0))
@@ -222,6 +343,30 @@ def _check(force: Floats, gap: Floats, limit: float) -> tuple[float, float]:
         else:
             worst = max(worst, abs(rest))
     return level, worst
+
+
+@njit(nogil=True, cache=True)
+def _sums(
+    force: Floats, gap: Floats, way: Floats, bend: Floats, surface: Floats
+) -> tuple[float, float, float, float]:
+    """Return the energy, how it changes along the way, how this changes, and the way squared."""
+    p, g, w, b, h = force.ravel(), gap.ravel(), way.ravel(), bend.ravel(), surface.ravel()
+    energy = slope = curve = square = 0.0
+    for i in range(p.size):
+        energy += p[i] * (g[i] - h[i]) / 2
+        slope += w[i] * g[i]
+        curve += w[i] * b[i]
+        square += w[i] ** 2
+    return energy, slope, curve, square
+
+
+@njit(nogil=True, cache=True)
+def _move(force: Floats, gap: Floats, way: Floats, bend: Floats, part: float) -> None:
+    """Move the pressures and the gap a part of the way."""
+    p, g, w, b = force.ravel(), gap.ravel(), way.ravel(), bend.ravel()
+    for i in range(p.size):
+        p[i] += part * w[i]
+        g[i] += part * b[i]
 
 
 @njit(nogil=True, cache=True)

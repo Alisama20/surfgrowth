@@ -127,8 +127,12 @@ def test_the_exponents_of_the_classes():
     assert exponents("MBE") == (1.5, 0.375, 4)
     assert exponents("EW", 2) == (0, 0, 2)
     assert exponents("KPZ", 2).beta == pytest.approx(0.24, abs=0.002)
+    for dimension in (1, 2, 3, 4):
+        alpha, beta, z = exponents("KPZ", dimension)
+        assert alpha + z == 2
+        assert beta == alpha / z
     with pytest.raises(ValueError, match="no exponents"):
-        exponents("KPZ", 3)
+        exponents("KPZ", 5)
 
 
 def test_wrong_arguments():

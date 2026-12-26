@@ -29,6 +29,10 @@ The surface is a flat array, and a table has the neighbours of each site. The sa
 - `Restricted`: $`h_i \leftarrow h_i + 1`$ if no step gets higher than the limit [3].
 - `SingleStep`: the neighbours always differ by one. If all of them are higher, $`h_i \leftarrow h_i + 2`$. In one dimension a step down is a particle and a step up is a hole, and this is the exclusion process.
 
+`Chessboard` has the rule of `Restricted` with a limit of one, but the sites do not go one after another. First all the black sites of a chessboard, and then all the white ones, and each one tries with a probability of 1/2. The neighbours of a site have the other colour, so the order inside a colour does not matter. The class is the same, because the symmetries are the same.
+
+This lets one operation of the computer work for 64 surfaces, as in [26]. A step can only be −1, 0 or 1, so two neighbours are at the same height, or one is above the other, and the last two bits of each height are enough to know it. There are two numbers of 64 bits for each site: one with the last bit of the 64 surfaces, and one with the bit before. With the last two bits of $`h_i - 1`$, a neighbour that has the same ones is lower, and the site cannot grow. The whole heights come back from the steps, from site to site. The random bits are the ones of xoshiro256++ [25], and one number has the choices of the 64 surfaces, that are independent.
+
 Each run has its own random numbers, so the result with a seed does not depend on the number of threads.
 
 ## Continuum equation
@@ -164,6 +168,30 @@ The current goes from one solid to the other only through the spots. At the spot
 
 with the mean gap $`g`$. The tests compare the two. The same is valid for heat, with the inverse of the conductivity in place of the resistivity.
 
+## Leak of a seal
+
+A thin layer of fluid with the viscosity $`\eta`$ between two walls at a distance $`g`$ carries $`g^3 / 12 \eta`$ for a unit of slope of its pressure. This is the equation of Reynolds:
+
+```math
+\nabla \cdot \left( \frac{g^3}{12 \eta}\, \nabla p \right) = 0 .
+```
+
+The gap comes from `press`, and it is zero where the bodies touch. The pressure of the fluid is $`-x`$ and something that has the period of the surface, so the ends are joined here too. Between the centres of two pixels there are two halves in series, so the link between them is $`2 k_1 k_2 / (k_1 + k_2)`$ with $`k = g^3`$. All the links together are a network of resistances, and the program solves it with a direct method, because the values go over many orders of magnitude.
+
+Before that, it takes out the pools that are closed. It walks from pixel to pixel without joining the ends, and if it comes back to a pixel from another copy of the surface, there is a way that crosses it. If there is none, the leak is exactly zero.
+
+The fluid is slow, it does not push the solids, and there is no suction at the narrow places. The last channel has to be some pixels wide, so very close to the pressure where the seal closes the leak depends on the pixel.
+
+## Exponents in more dimensions
+
+After a long time the square of the roughness of a cube of side $`L`$ is
+
+```math
+w^2 = A\, L^{2\alpha} \left(1 + \frac{B}{L}\right) .
+```
+
+The second part is there because the sites have a size, and the power of 1 is close to the ones that other people measured [26]. `benchmarks/kpz.py` starts with all the sizes, and takes out the smallest one until the law goes through the points. The error has the noise, and also how much the exponent moves with one size less, and with another power in the second part.
+
 ## Tests
 
 - Formulas: random deposition, the linear equation in one and two dimensions and with bending, the steps of `SingleStep` in equilibrium, and the film without noise.
@@ -176,6 +204,8 @@ with the mean gap $`g`$. The tests compare the two. The same is valid for heat, 
 - Crystals: random deposition when it is cold, the steps in equilibrium, and the number of islands.
 - Random surfaces: the correlation, the roughness between two waves, and the heights.
 - Contact: one wave [24], a ball, one spot, and the resistance against the stiffness. Also that the pressures and the gaps obey their conditions.
+- Leak: flat bodies, scratches along and across the fluid, a chessboard of two gaps, a small roughness [27], and small networks against the inverse of their matrix.
+- `Chessboard`: bit by bit against 64 surfaces with whole numbers, and the roughness of small rings against all their shapes.
 - The compiled loops, against the same loops in Python.
 
 ## References
@@ -204,3 +234,6 @@ with the mean gap $`g`$. The tests compare the two. The same is valid for heat, 
 22. E. G. Birgin, J. M. Martínez and M. Raydan, *SIAM Journal on Optimization* **10**, 1196 (2000).
 23. J. R. Barber, *Proceedings of the Royal Society A* **459**, 53 (2003).
 24. H. M. Westergaard, *Journal of Applied Mechanics* **6**, A49 (1939).
+25. D. Blackman and S. Vigna, *ACM Transactions on Mathematical Software* **47**, 36 (2021).
+26. E. Marinari, A. Pagnani and G. Parisi, *Journal of Physics A* **33**, 8181 (2000).
+27. B. N. J. Persson, *Journal of Physics: Condensed Matter* **22**, 265004 (2010).

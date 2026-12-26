@@ -7,6 +7,7 @@ from surfgrowth.film import Film, FilmFit, Scan, fit_film
 from surfgrowth.growth import Growth, grow, log_times
 from surfgrowth.models import (
     Ballistic,
+    Chessboard,
     Continuum,
     Model,
     RandomDeposition,
@@ -18,10 +19,11 @@ from surfgrowth.models import (
 from surfgrowth.scaling import Collapse, PowerLaw, collapse, fit_power, local_exponent
 from surfgrowth.texture import random_surfaces, self_affine, twins
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 __all__ = [
     "Ballistic",
+    "Chessboard",
     "Collapse",
     "Contact",
     "Continuum",

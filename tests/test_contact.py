@@ -1,8 +1,9 @@
 import numpy as np
 import pytest
+from scipy import ndimage
 
 from surfgrowth import Contact, effective_modulus, press, random_surfaces, self_affine
-from surfgrowth.contact import _check, _nearest
+from surfgrowth.contact import _check, _move, _nearest, _pools, _sums
 
 
 @pytest.mark.parametrize("part", [0.1, 0.5, 0.9])
@@ -144,3 +145,121 @@ def test_the_compiled_loops_do_the_same_as_python():
         assert _check.py_func(found, gap, limit) == pytest.approx(_check(found, gap, limit))
     full = np.full((4, 4), limit)
     assert _check.py_func(full, full, limit) == (limit, 0.0)
+
+
+def test_the_sums_of_a_step():
+    force, gap, way, bend, surface = np.random.default_rng(0).normal(size=(5, 6, 8))
+    exact = ((force * (gap - surface)).sum() / 2, (way * gap).sum(), (way * bend).sum())
+    for sums, move in ((_sums, _move), (_sums.py_func, _move.py_func)):
+        found = sums(force, gap, way, bend, surface)
+        assert found == pytest.approx((*exact, (way**2).sum()))
+        moved = force.copy(), gap.copy()
+        move(*moved, way, bend, 0.3)
+        assert moved[0] == pytest.approx(force + 0.3 * way)
+        assert moved[1] == pytest.approx(gap + 0.3 * bend)
+
+
+def gap_only(gap):
+    """Return a contact with this gap, to test only the fluid."""
+    return Contact(np.where(gap > 0, 0.0, 1.0), np.asarray(gap, dtype=float), 1.0)
+
+
+def test_leak_between_flat_bodies_and_scratches():
+    # Water between two flat bodies at one micrometre, with a bar of pressure.
+    flat = gap_only(np.full((8, 8), 1e-6))
+    assert flat.leak(1e-3) * 1e5 == pytest.approx(1e-18 * 1e5 / 12e-3)
+    assert flat.channels() == pytest.approx(np.full((8, 8), 1e-18))
+    # Scratches: in series if the fluid crosses them, and in parallel if it goes along them.
+    gap = np.tile(1 + 0.5 * np.cos(2 * np.pi * np.arange(12) / 12), (6, 1))
+    contact = gap_only(gap)
+    assert contact.leak(1 / 12, axis=1) == pytest.approx(1 / np.mean(gap**-3.0))
+    assert contact.leak(1 / 12, axis=0) == pytest.approx(np.mean(gap**3))
+    assert contact.channels(axis=0) == pytest.approx(gap**3)
+
+
+def test_leak_of_a_chessboard():
+    # With two conductances in the squares of a chessboard, it is the root of their product.
+    k = np.where(np.add.outer(np.arange(2), np.arange(2)) % 2, 1.0, 4.0)
+    sides = np.array([8, 16, 32, 64])
+    found = [gap_only(np.kron(k, np.ones((n, n))) ** (1 / 3)).leak(1 / 12) for n in sides]
+    error = 2 - np.array(found)
+    assert 0 < error[-1] < 0.01
+    # The corners make it slow: the current there is a power of the distance.
+    assert (error[1:] / error[:-1] < 0.6).all()
+
+
+@pytest.mark.parametrize("seed", range(8))
+def test_leak_with_the_exact_matrix(seed):
+    rng = np.random.default_rng(seed)
+    rows, columns = 5, 6
+    cells = rng.random((rows, columns)) * (rng.random((rows, columns)) < 0.7)
+    n = cells.size
+    matrix, push, straight = np.zeros((n, n)), np.zeros(n), 0.0
+    for i in range(rows):
+        for j in range(columns):
+            for k, m, fall in ((i, (j + 1) % columns, 1), ((i + 1) % rows, j, 0)):
+                a, b = cells[i, j], cells[k, m]
+                link = 2 * a * b / (a + b) if a * b > 0 else 0.0
+                here, there = i * columns + j, k * columns + m
+                matrix[here, here] += link
+                matrix[there, there] += link
+                matrix[here, there] -= link
+                matrix[there, here] -= link
+                push[there] += link * fall
+                push[here] -= link * fall
+                straight += link * fall
+    exact = (straight - push @ np.linalg.pinv(matrix) @ push) / n
+    found = gap_only(np.cbrt(cells)).leak(1 / 12)
+    assert found == pytest.approx(exact, abs=1e-12)
+    assert (found == 0) == (exact < 1e-12)
+
+
+def test_the_ways_that_cross_the_sheet():
+    rng = np.random.default_rng(0)
+    crossed = 0
+    for _ in range(60):
+        rows, columns = rng.integers(3, 7, 2)
+        free = rng.random((rows, columns)) < rng.uniform(0.4, 0.8)
+        # Many copies, without joining the ends. Does a cell reach the same one of another column?
+        copies = 9
+        label = ndimage.label(np.tile(free, (copies, copies)))[0]
+        label = label.reshape(copies, rows, copies, columns).transpose(0, 2, 1, 3)
+        middle = label[copies // 2, copies // 2]
+        others = np.delete(label, copies // 2, axis=1)
+        reach = ((others == middle) & free).any(axis=(0, 1))
+        for pools in (_pools, _pools.py_func):
+            assert ((pools(free) > 0) == reach).all()
+        crossed += reach.any()
+    assert 10 < crossed < 50
+
+
+def test_a_closed_seal_does_not_leak():
+    gap = np.ones((16, 16))
+    gap[:, 5] = 0
+    assert gap_only(gap).leak(1.0) == 0
+    assert (gap_only(gap).channels() == 0).all()
+    assert gap_only(gap).leak(1 / 12, axis=0) == pytest.approx(15 / 16)
+    assert gap_only(np.zeros((4, 4))).leak(1.0) == 0
+    # A way in diagonal that goes twice around.
+    gap = np.zeros((8, 16))
+    for step in range(16):
+        gap[step % 8, step] = gap[step % 8, (step + 1) % 16] = 1
+    assert gap_only(gap).leak(1.0) > 0
+
+
+def test_leak_of_a_rough_gap_that_is_open():
+    # For small heights h over a mean gap u, it is 1 - 3/2 <h^2> / u^2 (Persson, 2010).
+    heights = random_surfaces(self_affine(1.0, 12, 0.8), 128, seed=0, runs=16)
+    heights -= heights.mean(axis=(1, 2), keepdims=True)
+    gap = 20.0
+    ratio = [
+        np.mean([gap_only(gap + h).leak(1 / 12, axis) for axis in (0, 1)]) / gap**3 for h in heights
+    ]
+    less = 1.5 * np.mean(heights**2) / gap**2
+    assert 1 - np.mean(ratio) == pytest.approx(less, rel=0.03)
+
+
+@pytest.mark.parametrize(("viscosity", "axis"), [(0, 1), (-1, 0), (1, 2)])
+def test_wrong_leaks(viscosity, axis):
+    with pytest.raises(ValueError, match=r"viscosity must be positive|axis must be"):
+        gap_only(np.ones((4, 4))).leak(viscosity, axis)
