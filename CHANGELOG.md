@@ -2,6 +2,15 @@
 
 The format is the one of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-26
+
+### Added
+
+- Adhesion: `press(..., energy=, reach=)` for surfaces that stick, and `pull`, the force and the work to separate them (#18).
+- `capillary`: the attraction by the water of the air, for any humidity.
+- Comparisons with the measured energy that joins silicon wafers, with the theory of another group, and with exact results for a wave and a ball.
+- An example with two wafers that stick without glue, or do not.
+
 ## [0.4.0] - 2026-12-26
 
 ### Added

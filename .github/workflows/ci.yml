@@ -50,7 +50,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scripts: ["examples/*.py", benchmarks/copper.py, benchmarks/contact.py, benchmarks/leak.py, benchmarks/kpz.py]
+        scripts: ["examples/*.py", benchmarks/copper.py, benchmarks/contact.py, benchmarks/adhesion.py, benchmarks/leak.py, benchmarks/kpz.py]
     env:
       MPLBACKEND: agg
     steps:

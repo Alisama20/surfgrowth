@@ -5,7 +5,7 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**Grow a rough surface atom by atom, or draw one at random as rough as you want, and find out what it does: where it touches another one, how well current and heat go through, how much water gets out, and how rough a thicker film will be.**
+**Grow a rough surface atom by atom, or draw one at random as rough as you want, and find out what it does: where it touches another one, if they stick, how well current and heat go through, how much water gets out, and how rough a thicker film will be.**
 
 <img width="860" alt="An image of a real film with flat triangular grains, and a random surface with the same waves and the same heights. In red, where a flat metal touches them: 6.0 % of the film and 2.4 % of the random one. Two plots with the part that touches and the resistance against pressure" src="docs/images/contact.png">
 
@@ -14,6 +14,7 @@ A flat metal on a real film, in the first image [7]. The second one is a *twin*:
 - **Crystals**: atoms that land and jump at a real temperature, one by one. Which temperature gives a smooth film?
 - **Random surfaces** by Monte Carlo, with the spectrum and the heights that you want, or with the ones of an image.
 - **Contact**: where two rough solids touch, the gap between them, and the resistance to the current and to the heat.
+- **Adhesion**: if two surfaces stick alone, and the force and the work to separate them.
 - **Seals**: how much fluid goes through the gap, by which channels, and at which pressure it stops.
 - **Films**: from images of a microscope to the parameters of the growth, and to the roughness of a thicker film.
 - **Models** with particles, and the continuum equations of Edwards–Wilkinson and Kardar–Parisi–Zhang, in any dimension.
@@ -124,7 +125,7 @@ np.mean([c.resistance(2 / 390) for c in contacts])  # 2.3e-06 m2 K / W
 
 All the heat goes through these spots, and it is as if there was 0.9 mm more of copper. With `2 * 1.7e-8`, the resistivity of both pieces, the same function gives the electrical resistance. It is what decides in a switch, in a connector, or between a chip and its cooler.
 
-Without `hardness` the materials are elastic, as a rubber or a very smooth film. For two rough surfaces give the sum of their heights. The solids are thick, and there is no friction, adhesion or air between them.
+Without `hardness` the materials are elastic, as a rubber or a very smooth film. For two rough surfaces give the sum of their heights. The solids are thick, and there is no friction or air between them.
 
 ## How much does a seal leak?
 
@@ -144,6 +145,35 @@ seal.channels()  # a map with the way of the water
 <img width="860" alt="Three maps of the same seal. At 0.4 MPa there are many channels, at 0.9 MPa only some, and at 1.4 MPa the water goes through a few narrow ones. A plot with six seals: the leak falls from 30 ml a day to less than 0.001, and then they close" src="docs/images/seal.png">
 
 An O-ring of 100 mm with a contact of 1 mm has 100 of these squares side by side, so it loses 0.03 ml in a day. The leak falls ten times for each 0.3 MPa more. When the rubber touches in 42 % of the area, there is no way from one side to the other, and the leak stops. It is [`seal.py`](examples/seal.py).
+
+Rubber also sticks a little to the metal, and this helps:
+
+```python
+sticky = press(metal, 0.5e-6, 1e6, modulus=13.3e6, energy=0.05, reach=62e-9)  # J/m2 and m
+
+sticky.area  # 0.36
+sticky.leak(viscosity=1e-3) * 1e5  # 6.4e-16 m3 / s, five times less
+```
+
+## Will they stick without glue?
+
+Chips are joined today by putting two silicon wafers together. The water of the air makes thin bridges between them, and they pull. `capillary` gives the energy and the reach of this attraction, and `pull` presses two surfaces and separates them again:
+
+```python
+from surfgrowth import capillary, pull
+
+both = random_surfaces(self_affine(0.2e-9, 40e-9, 0.8), 256, pixel=0.8e-9, seed=3)[0]
+apart = pull(both, 0.8e-9, 1e7, 72e9, *capillary(humidity=0.4))  # two wafers of silicon
+
+apart.work  # 0.12 J/m2, of the 0.144 that two flat wafers would have
+apart.strength  # 1.5e+08 Pa to separate them everywhere at the same time
+```
+
+<img width="860" alt="Two maps of 0.2 micrometres. With a roughness of 0.2 nm the water joins all the area, and with 0.9 nm it joins 8 %, in small spots. A plot of the energy against the roughness for three humidities, with the measured points: with a humidity of 40 % it falls from 0.12 J/m2 at 0.1 nm to almost zero at 1 nm" src="docs/images/wafers.png">
+
+A tenth of a nanometre decides it. With a roughness of 0.2 nm the water is everywhere, and with 0.9 nm it is only in some spots, and the wafers fall apart. The lines use the spectrum of a real wafer [28] and nothing is fitted. They say which wafers of two other groups [29, 30] stick and which ones do not, but the energies are from 14 to 46 % less than the measured ones at the same humidity. It is [`wafers.py`](examples/wafers.py).
+
+The same functions work for a tape, a gecko or a soft stamp, with the energy of the material. See the [limits](#limits) for the reach.
 
 ## Images of real films
 
@@ -239,6 +269,10 @@ The picture above is [`deposit.py`](examples/deposit.py).
 |---|---|---|
 | Distance between the islands in 50 films of copper, with one parameter | measured, from 213 to 263 K [8] | 14%, the typical one |
 | Part of a rough surface that touches, at two pressures and for three exponents | simulations of another group [9] | 2% to 5% more, with a shorter range of waves |
+| Energy that joins two silicon wafers, for six humidities, without any fit | theory of another group [28] | 5% or less |
+| The same against the roughness | measured by two groups [29, 30] | 14% to 46% less in five, 15% more in one, and almost zero in the two that do not stick |
+| Force that separates a wave that sticks | exact [24] | 0.4% |
+| Force that separates a ball that sticks, for four reaches | theory [27], between two exact limits [25, 26] | 1% to 5% more, with another form of the attraction |
 | Part of the area where a seal closes | simulations of another group, 0.42(5) [16] | 0.44 |
 | The same if the body is not elastic | 0.5 [16] | 0.51 |
 | Leak with a small roughness, against a smooth gap | theory [17] | 0.5% of the difference, with 16 pixels for the shortest wave |
@@ -261,7 +295,7 @@ The picture above is [`deposit.py`](examples/deposit.py).
 
 A particle takes 3 to 22 ns in one thread, so a surface of 1000 sites grows 1000 layers in about 0.01 s.
 
-The first seven rows are scripts in [`benchmarks/`](benchmarks), and the others are tests. How it works is in [`docs/method.md`](docs/method.md).
+The first eleven rows are scripts in [`benchmarks/`](benchmarks), and the others are tests. How it works is in [`docs/method.md`](docs/method.md).
 
 ## Limits
 
@@ -271,6 +305,7 @@ The first seven rows are scripts in [`benchmarks/`](benchmarks), and the others 
 - The surface has one height at each site: no holes below it, and no overhangs.
 - `Crystal` is a simple cubic lattice, and the energies only count neighbours. So the roughness of a thick film of a real metal is only approximate. For silver films of 25 layers from 135 to 280 K [15], the typical error is 26% with the best energies that I tried.
 - `press` needs spots of some pixels. If many of them are only one pixel, the area is right for a soft metal, but the resistance depends on the pixel.
+- With adhesion the edge of a spot needs two pixels or more, and there is a warning if it does not have them. In a soft body the real reach, less than 1 nm, would need too many pixels, so use a longer one. In the seal of above a reach of 90 nm, in place of 62, gives 4% less area and 27% more leak. The force to separate flat parts depends much more on it: it is the energy over the reach. The material is elastic, without hardness.
 - The twins have exactly the waves of the image, so they do not know how different another place of the sample is.
 - `fit_film` needs images of 512 x 512 pixels to notice that the growth is not linear. In my tests the warning came in 16 of 16 sets of that size, and in 4 of 16 with 128 x 128. I have not tested it with a series of real films yet.
 
@@ -303,6 +338,13 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). The original coursework is in the tag [`
 21. S. G. Alves, T. J. Oliveira and S. C. Ferreira, *Universality of fluctuations in the Kardar-Parisi-Zhang class in high dimensions and its upper critical dimension*, *Physical Review E* **90**, 020103 (2014). [doi:10.1103/PhysRevE.90.020103](https://doi.org/10.1103/PhysRevE.90.020103)
 22. J. M. Kim and J. M. Kosterlitz, *Growth in a restricted solid-on-solid model*, *Physical Review Letters* **62**, 2289 (1989). [doi:10.1103/PhysRevLett.62.2289](https://doi.org/10.1103/PhysRevLett.62.2289)
 23. M. S. Gomes-Filho, A. L. A. Penna and F. A. Oliveira, *The Kardar-Parisi-Zhang exponents for the 2 + 1 dimensions*, *Results in Physics* **26**, 104435 (2021). [doi:10.1016/j.rinp.2021.104435](https://doi.org/10.1016/j.rinp.2021.104435)
+24. K. L. Johnson, *The adhesion of two elastic bodies with slightly wavy surfaces*, *International Journal of Solids and Structures* **32**, 423 (1995). [doi:10.1016/0020-7683(94)00111-9](https://doi.org/10.1016/0020-7683(94)00111-9)
+25. K. L. Johnson, K. Kendall and A. D. Roberts, *Surface energy and the contact of elastic solids*, *Proceedings of the Royal Society A* **324**, 301 (1971). [doi:10.1098/rspa.1971.0141](https://doi.org/10.1098/rspa.1971.0141)
+26. B. V. Derjaguin, V. M. Muller and Y. P. Toporov, *Effect of contact deformations on the adhesion of particles*, *Journal of Colloid and Interface Science* **53**, 314 (1975). [doi:10.1016/0021-9797(75)90018-1](https://doi.org/10.1016/0021-9797(75)90018-1)
+27. D. Maugis, *Adhesion of spheres: the JKR-DMT transition using a Dugdale model*, *Journal of Colloid and Interface Science* **150**, 243 (1992). [doi:10.1016/0021-9797(92)90285-T](https://doi.org/10.1016/0021-9797(92)90285-T)
+28. B. N. J. Persson and C. M. Mate, *Role of humidity and surface roughness on direct wafer bonding*, *European Physical Journal B* **97**, 46 (2024), CC-BY 4.0. [doi:10.1140/epjb/s10051-024-00680-w](https://doi.org/10.1140/epjb/s10051-024-00680-w)
+29. C. Gui, M. Elwenspoek, N. Tas and J. G. E. Gardeniers, *The effect of surface roughness on direct wafer bonding*, *Journal of Applied Physics* **85**, 7448 (1999). [doi:10.1063/1.369377](https://doi.org/10.1063/1.369377)
+30. E. Navarro, Y. Brechet, A. Barthelemy, I. Radu, J.-P. Raskin and T. Pardoen, *Adhesion and separation models for direct hydrophilic bonding*, *Journal of Applied Physics* **117**, 085305 (2015). [doi:10.1063/1.4913481](https://doi.org/10.1063/1.4913481)
 
 ## Author
 
