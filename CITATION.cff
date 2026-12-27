@@ -6,8 +6,8 @@ authors:
   - family-names: Amari Rabah
     given-names: A. S.
     orcid: "https://orcid.org/0009-0008-2629-7371"
-version: 0.5.0
-date-released: 2026-12-26
+version: 0.6.0
+date-released: 2026-12-27
 license: MIT
 repository-code: https://github.com/Alisama20/surfgrowth
 references:
@@ -38,3 +38,29 @@ references:
     doi: 10.5281/zenodo.23348710
     license: CC-BY-4.0
     notes: "One image is in examples/data"
+  - type: article
+    title: "Sliding Friction of Hard Sliders on Rubber: Theory and Experiment"
+    authors:
+      - family-names: "Xu"
+        given-names: "R."
+      - family-names: "Persson"
+        given-names: "B. N. J."
+    journal: "Tribology Letters"
+    volume: 73
+    year: 2025
+    doi: 10.1007/s11249-025-02064-2
+    license: CC-BY-4.0
+    notes: "The rubber of examples/data/tread.csv, and the measured friction of benchmarks/rubber.py"
+  - type: article
+    title: "Tire Tread Block Dynamics"
+    authors:
+      - family-names: "Miyashita"
+        given-names: "N."
+      - family-names: "Persson"
+        given-names: "B. N. J."
+    journal: "Tribology Letters"
+    volume: 74
+    year: 2026
+    doi: 10.1007/s11249-026-02150-z
+    license: CC-BY-4.0
+    notes: "The rubber of examples/data/racing.csv"

@@ -16,10 +16,12 @@ from surfgrowth.models import (
     SingleStep,
     Wall,
 )
+from surfgrowth.reader import read_scan
+from surfgrowth.rubber import Rubber, Slide, slide
 from surfgrowth.scaling import Collapse, PowerLaw, collapse, fit_power, local_exponent
 from surfgrowth.texture import random_surfaces, self_affine, twins
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 
 __all__ = [
     "Ballistic",
@@ -38,8 +40,10 @@ __all__ = [
     "RandomDeposition",
     "Relaxation",
     "Restricted",
+    "Rubber",
     "Scan",
     "SingleStep",
+    "Slide",
     "Wall",
     "capillary",
     "collapse",
@@ -55,7 +59,9 @@ __all__ = [
     "press",
     "pull",
     "random_surfaces",
+    "read_scan",
     "self_affine",
+    "slide",
     "tracy_widom",
     "twins",
 ]

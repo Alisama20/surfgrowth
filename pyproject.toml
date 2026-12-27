@@ -32,6 +32,9 @@ keywords = [
     "thermal-contact-resistance",
     "seals",
     "leakage",
+    "rubber-friction",
+    "viscoelasticity",
+    "tyres",
 ]
 classifiers = [
     "Development Status :: 4 - Beta",
