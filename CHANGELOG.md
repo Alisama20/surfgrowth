@@ -2,6 +2,16 @@
 
 The format is the one of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - 2026-12-27
+
+### Added
+
+- `slide`: the friction of a rubber on a rough surface, and `Rubber`, its measured moduli at any speed and temperature (#20).
+- `read_scan` for the images of Gwyddion, in its own format and as text (#9).
+- Comparisons of the friction with the exact solution of a cylinder, with a theory and with a measurement.
+- A test of `fit_film` with 18 real films of three processes. None of them grows as the linear theory says, and the warning came in all (#9).
+- An example with a normal tyre and a racing one on a wet road.
+
 ## [0.5.0] - 2026-12-26
 
 ### Added

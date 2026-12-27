@@ -192,6 +192,33 @@ for a relative humidity $`H`$ and a molecule of volume $`v`$ [31]. `capillary` g
 
 The energy to join two wafers is the area below the curve of `pull`, from zero load until they are far. The surfaces have the spectrum of a wafer, read from a figure [31], from 0.8 to 205 nm. The shortest waves are as long as some atoms, so an elastic solid is only an approximation there.
 
+## Rubber that slides
+
+A rigid surface with heights $`h`$ goes under a rubber with the speed $`v`$, always the same. In the frame of the surface nothing changes with time, so the wave $`\mathbf{q}`$ of the pressure shakes the rubber with the frequency $`\omega = q_x v`$, and it moves
+
+```math
+u(\mathbf{q}) = \frac{2 (1 - \nu^2)}{|\mathbf{q}|\, E(q_x v)}\, p(\mathbf{q}) ,
+```
+
+with the complex modulus $`E = E' + i E''`$ of the laboratory. The friction is the force along the surface over the load, $`\mu = \langle p\, \partial_x u \rangle / \langle p \rangle`$. If the rubber touches a wave of amplitude $`a`$ everywhere, it is $`q^2 a^2\, \mathrm{Im}E / [4 (1 - \nu^2) \langle p \rangle]`$.
+
+The conditions of the contact are the ones of `press`: where they touch the pressure is positive, and where they do not, there is a gap. But now the response is not symmetric, because the rubber is late, so there is no energy to minimise. The method has two loops:
+
+1. For some points that touch, GMRES finds the pressures that put the rubber on the surface there. Its guess is the inverse of the response, as if all the points were touching.
+2. The points that pull go out of the contact, and the ones where the surface goes through the rubber come in. After eight steps no point comes in until none pulls, because a point that pulls brings its neighbours with it.
+
+It begins with `press`, for an elastic body with the modulus of the waves that are steep. In my tests it takes from 3 to 40 steps, with speeds where it is a rubber, a glass, or something between them.
+
+A colder rubber is like a faster one. The frequencies of the table are divided by $`a`$, with
+
+```math
+\log_{10} a = -\frac{17.44\, (T - T_g)}{51.6 + T - T_g}
+```
+
+from the temperature of the glass $`T_g`$ [32]. The two numbers are a mean of many polymers, so give your own ones in `shift` if you have them.
+
+`benchmarks/rubber.py` solves the equations of Hunter [33] for a cylinder and one relaxation time. The three unknowns are the width of the contact, its centre and a constant of the pressure, and the three conditions are the load, that the pressure is zero at both ends, and that the rubber arrives with the slope of the cylinder. It also has the theory of Persson [34] for rough surfaces, that is exact when they touch everywhere, and a wedge of steel that other people measured [35].
+
 ## Leak of a seal
 
 A thin layer of fluid with the viscosity $`\eta`$ between two walls at a distance $`g`$ carries $`g^3 / 12 \eta`$ for a unit of slope of its pressure. This is the equation of Reynolds:
@@ -229,6 +256,8 @@ The second part is there because the sites have a size, and the power of 1 is cl
 - Random surfaces: the correlation, the roughness between two waves, and the heights.
 - Contact: one wave [24], a ball, one spot, and the resistance against the stiffness. Also that the pressures and the gaps obey their conditions.
 - Adhesion: the pressure of a wave for any area [29], a ball between its two limits, two flat bodies, and the balance of the forces of a rough surface.
+- Rubber: one wave, a cylinder [33], the limit without any loss against `press`, a wave across the speed, and the temperature there and back.
+- Images of a microscope: files that the tests write as the format says.
 - Leak: flat bodies, scratches along and across the fluid, a chessboard of two gaps, a small roughness [27], and small networks against the inverse of their matrix.
 - `Chessboard`: bit by bit against 64 surfaces with whole numbers, and the roughness of small rings against all their shapes.
 - The compiled loops, against the same loops in Python.
@@ -266,3 +295,7 @@ The second part is there because the sites have a size, and the power of 1 is cl
 29. K. L. Johnson, *International Journal of Solids and Structures* **32**, 423 (1995).
 30. M. H. Müser, *Beilstein Journal of Nanotechnology* **5**, 419 (2014).
 31. B. N. J. Persson and C. M. Mate, *European Physical Journal B* **97**, 46 (2024).
+32. M. L. Williams, R. F. Landel and J. D. Ferry, *Journal of the American Chemical Society* **77**, 3701 (1955).
+33. S. C. Hunter, *Journal of Applied Mechanics* **28**, 611 (1961).
+34. B. N. J. Persson, *Journal of Chemical Physics* **115**, 3840 (2001).
+35. R. Xu and B. N. J. Persson, *Tribology Letters* **73**, 134 (2025).

@@ -5,7 +5,7 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**Grow a rough surface atom by atom, or draw one at random as rough as you want, and find out what it does: where it touches another one, if they stick, how well current and heat go through, how much water gets out, and how rough a thicker film will be.**
+**Grow a rough surface atom by atom, or draw one at random as rough as you want, and find out what it does: where it touches another one, if they stick, how much a rubber brakes on it, how well current and heat go through, how much water gets out, and how rough a thicker film will be.**
 
 <img width="860" alt="An image of a real film with flat triangular grains, and a random surface with the same waves and the same heights. In red, where a flat metal touches them: 6.0 % of the film and 2.4 % of the random one. Two plots with the part that touches and the resistance against pressure" src="docs/images/contact.png">
 
@@ -15,6 +15,7 @@ A flat metal on a real film, in the first image [7]. The second one is a *twin*:
 - **Random surfaces** by Monte Carlo, with the spectrum and the heights that you want, or with the ones of an image.
 - **Contact**: where two rough solids touch, the gap between them, and the resistance to the current and to the heat.
 - **Adhesion**: if two surfaces stick alone, and the force and the work to separate them.
+- **Friction** of a rubber that slides on a rough surface, such as a tyre on a wet road, at any speed and temperature [31, 32].
 - **Seals**: how much fluid goes through the gap, by which channels, and at which pressure it stops.
 - **Films**: from images of a microscope to the parameters of the growth, and to the roughness of a thicker film.
 - **Models** with particles, and the continuum equations of Edwards–Wilkinson and Kardar–Parisi–Zhang, in any dimension.
@@ -175,6 +176,29 @@ A tenth of a nanometre decides it. With a roughness of 0.2 nm the water is every
 
 The same functions work for a tape, a gecko or a soft stamp, with the energy of the material. See the [limits](#limits) for the reach.
 
+## How well does a tyre brake on a wet road?
+
+On a wet road the rubber does not stick. It brakes because the stones shake it, and it gets warm inside. `slide` calculates it from the table that a laboratory measures of the rubber: how stiff it is and how much energy it loses at each frequency.
+
+```python
+import numpy as np
+from surfgrowth import Rubber, random_surfaces, self_affine, slide
+
+frequency, storage, loss = np.loadtxt("tread.csv", delimiter=",", skiprows=1).T  # Hz and Pa
+rubber = Rubber(frequency, storage, loss, temperature=20, glass=-50)
+rubber = rubber.softer(0.175, 0.389)  # it is stretched, and the laboratory measured this too
+road = random_surfaces(self_affine(3e-4, 1e-3, 0.8), 256, pixel=8e-5, seed=0)[0]  # metres
+
+found = slide(road, 8e-5, pressure=3e5, rubber=rubber.at(0), speed=1.0)  # at 0 °C and 1 m/s
+found.friction, found.area  # 0.26, and it touches 4.7 % of the road
+```
+
+<img width="860" alt="A map of 1 cm of road with the spots where the rubber touches it, on the high places. Two plots of the friction of a normal tyre and of a racing one. Against the temperature, the racing one goes from 0.04 at -10 degrees to 0.76 at 40 degrees, and the normal one from 0.34 to 0.22. Against the speed, the racing one has a maximum at 1 cm/s" src="docs/images/tyre.png">
+
+Both rubbers are real [34, 35], and the road is a random one. The racing tyre holds more than three times more when it is warm, and below 10 °C it is worse than the normal one: it is almost a glass. This is why the cars warm the tyres before a race, and why there are winter tyres. It is [`tyre.py`](examples/tyre.py), and the rubbers are in [`examples/data`](examples/data).
+
+With one relaxation time a cylinder that slides has an exact solution [33], and `slide` gives it. Against a wedge of steel on a lubricated rubber [34] nothing is fitted, and the friction is from 8 to 34 % less than the measured one at 20 °C. In the cold it is from a third to 80 % of it, because there the steel also goes through the lubricant, but the maximum is at the same speed. See the [limits](#limits) before you use the numbers of a road.
+
 ## Images of real films
 
 With images of thin films, from an atomic force microscope for example, `fit_film` finds how fast the noise arrives and how fast the surface gets smoother. It then calculates the roughness at any other thickness:
@@ -183,6 +207,7 @@ With images of thin films, from an atomic force microscope for example, `fit_fil
 from surfgrowth import Scan, fit_film
 
 scans = [Scan(heights, pixel=2.0, thickness=d) for heights, d in images]  # arrays, all in nm
+# or from the files of the microscope: read_scan("film.gwy", thickness=20)
 found = fit_film(scans)
 
 # Roughness at 200 nm in an image of 1000 nm, and its error
@@ -195,7 +220,7 @@ found.misfit
 
 <img width="860" alt="Spectra of five films, and roughness against thickness for a linear process, where the fit predicts the thick films, and for another one, where it does not and there is a warning" src="docs/images/film.png">
 
-It uses the linear theory of growth [3–5]. There is a warning if the images say that the growth is something else, and then the prediction is not safe. The images can come from any reader that gives an array, such as [SurfaceTopography](https://pypi.org/project/SurfaceTopography/).
+It uses the linear theory of growth [3–5]. There is a warning if the images say that the growth is something else, and then the prediction is not safe. `read_scan` reads the files of [Gwyddion](https://gwyddion.net), that is free and opens almost all the microscopes. The images can also come from any reader that gives an array, such as [SurfaceTopography](https://pypi.org/project/SurfaceTopography/).
 
 I tested it with 44 films from an open dataset of A. F. C. Licha, I. S. S. Carrasco and F. D. A. Aarão Reis, who simulated sputtering atom by atom [6]. The fit saw 10, 30 and 100 layers. This is the typical error of the roughness with more layers:
 
@@ -205,6 +230,16 @@ I tested it with 44 films from an open dataset of A. F. C. Licha, I. S. S. Carra
 | Warning | 39 | 41% | 54% | 19% | 40% |
 
 So look at the warning first. Without it, a prediction is good up to three times the thickness, and the power law of `fit_power` is the best one for a single size of the image. The fit also gives the spectrum, other sizes, the effect of the substrate and the parameters of the process. With a warning, measure a thicker film. The script is [`sputtering.py`](benchmarks/sputtering.py).
+
+And with real films? I found open images of three processes, with six thicknesses each: crystals of PdTe₂ from 17 to 50 nm [36], and two polymers from 3 to 29 µm [37]. I took one film out, and predicted it with the other five:
+
+| | Warnings | Fit | Power law | The film with the closest thickness |
+|---|---|---|---|---|
+| PdTe₂ | 6 of 6 | 49% | 37% | 59% |
+| P3HB | 6 of 6 | 28% | 24% | 28% |
+| P3HB-co-P3HV | 6 of 6 | 14% | 16% | 38% |
+
+None of them grows as the linear theory says, and the warning came every time. In PdTe₂ the grains get larger, and in the polymers the roughness almost does not change with the thickness. So the fit is not better than the power law there. The script is [`films.py`](benchmarks/films.py).
 
 ## A problem without an answer
 
@@ -272,6 +307,10 @@ The picture above is [`deposit.py`](examples/deposit.py).
 | Energy that joins two silicon wafers, for six humidities, without any fit | theory of another group [28] | 5% or less |
 | The same against the roughness | measured by two groups [29, 30] | 14% to 46% less in five, 15% more in one, and almost zero in the two that do not stick |
 | Force that separates a wave that sticks | exact [24] | 0.4% |
+| Friction of a cylinder on a rubber, for six speeds | exact [33] | 0.12% or less |
+| Friction of a rubber on a rough surface that it touches almost everywhere | theory [31] | 3% or less |
+| The same if it only touches some peaks | theory [31] | 37% to 48% more, with 50% more area. The theory is not exact there |
+| Friction of a wedge of steel on a lubricated rubber at 20 °C, for five speeds, without any fit | measured [34] | 8% to 34% less |
 | Force that separates a ball that sticks, for four reaches | theory [27], between two exact limits [25, 26] | 1% to 5% more, with another form of the attraction |
 | Part of the area where a seal closes | simulations of another group, 0.42(5) [16] | 0.44 |
 | The same if the body is not elastic | 0.5 [16] | 0.51 |
@@ -306,8 +345,10 @@ The first eleven rows are scripts in [`benchmarks/`](benchmarks), and the others
 - `Crystal` is a simple cubic lattice, and the energies only count neighbours. So the roughness of a thick film of a real metal is only approximate. For silver films of 25 layers from 135 to 280 K [15], the typical error is 26% with the best energies that I tried.
 - `press` needs spots of some pixels. If many of them are only one pixel, the area is right for a soft metal, but the resistance depends on the pixel.
 - With adhesion the edge of a spot needs two pixels or more, and there is a warning if it does not have them. In a soft body the real reach, less than 1 nm, would need too many pixels, so use a longer one. In the seal of above a reach of 90 nm, in place of 62, gives 4% less area and 27% more leak. The force to separate flat parts depends much more on it: it is the energy over the reach. The material is elastic, without hardness.
+- `slide` only has the energy that is lost inside the rubber, as on a wet or dusty road. On a dry one there is also adhesion. It does not have the heat: above some centimetres per second the spots get hot, and the friction is lower. The theory is linear, so a large stretch is only in the numbers of `softer`.
+- The friction of a rubber depends on the smallest stones that you include. In the road of above it is 0.16, 0.22, 0.26 and 0.34 with pixels of 160, 80, 40 and 20 µm. Nobody has a safe rule for where to stop, so compare rubbers or roads with the same pixel, and do not trust one number alone.
 - The twins have exactly the waves of the image, so they do not know how different another place of the sample is.
-- `fit_film` needs images of 512 x 512 pixels to notice that the growth is not linear. In my tests the warning came in 16 of 16 sets of that size, and in 4 of 16 with 128 x 128. I have not tested it with a series of real films yet.
+- `fit_film` needs images of 512 x 512 pixels to notice that the growth is not linear. In my tests the warning came in 16 of 16 sets of that size, and in 4 of 16 with 128 x 128. In 18 predictions with real films it came in all.
 
 ## Contributing
 
@@ -345,6 +386,14 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). The original coursework is in the tag [`
 28. B. N. J. Persson and C. M. Mate, *Role of humidity and surface roughness on direct wafer bonding*, *European Physical Journal B* **97**, 46 (2024), CC-BY 4.0. [doi:10.1140/epjb/s10051-024-00680-w](https://doi.org/10.1140/epjb/s10051-024-00680-w)
 29. C. Gui, M. Elwenspoek, N. Tas and J. G. E. Gardeniers, *The effect of surface roughness on direct wafer bonding*, *Journal of Applied Physics* **85**, 7448 (1999). [doi:10.1063/1.369377](https://doi.org/10.1063/1.369377)
 30. E. Navarro, Y. Brechet, A. Barthelemy, I. Radu, J.-P. Raskin and T. Pardoen, *Adhesion and separation models for direct hydrophilic bonding*, *Journal of Applied Physics* **117**, 085305 (2015). [doi:10.1063/1.4913481](https://doi.org/10.1063/1.4913481)
+
+31. B. N. J. Persson, *Theory of rubber friction and contact mechanics*, *Journal of Chemical Physics* **115**, 3840 (2001). [doi:10.1063/1.1388626](https://doi.org/10.1063/1.1388626)
+32. M. L. Williams, R. F. Landel and J. D. Ferry, *The temperature dependence of relaxation mechanisms in amorphous polymers and other glass-forming liquids*, *Journal of the American Chemical Society* **77**, 3701 (1955). [doi:10.1021/ja01619a008](https://doi.org/10.1021/ja01619a008)
+33. S. C. Hunter, *The rolling contact of a rigid cylinder with a viscoelastic half space*, *Journal of Applied Mechanics* **28**, 611 (1961). [doi:10.1115/1.3641792](https://doi.org/10.1115/1.3641792)
+34. R. Xu and B. N. J. Persson, *Sliding friction of hard sliders on rubber: theory and experiment*, *Tribology Letters* **73**, 134 (2025), CC-BY 4.0. [doi:10.1007/s11249-025-02064-2](https://doi.org/10.1007/s11249-025-02064-2)
+35. N. Miyashita and B. N. J. Persson, *Tire tread block dynamics*, *Tribology Letters* **74**, 62 (2026), CC-BY 4.0. [doi:10.1007/s11249-026-02150-z](https://doi.org/10.1007/s11249-026-02150-z)
+36. K. Yoshimura and B. Assaf, *AFM data for "g-Factor–Enhanced Upper Critical Field in Superconducting PdTe2 due to Quantum Confinement"*, Zenodo (2025), [10.5281/zenodo.17970187](https://doi.org/10.5281/zenodo.17970187), CC-BY 4.0.
+37. A. TS Ireddy and F. D. E. Ghorabe, *Atomic Force Microscopy data of Poly-3-hydroxybutarate and Poly-3-hydroxyvalerate films*, Zenodo (2024), [10.5281/zenodo.10649355](https://doi.org/10.5281/zenodo.10649355), CC-BY-SA 4.0.
 
 ## Author
 
