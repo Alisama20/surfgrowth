@@ -4,6 +4,7 @@
 [![PyPI](https://img.shields.io/pypi/v/surfgrowth)](https://pypi.org/project/surfgrowth/)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Alisama20/surfgrowth/blob/main/examples/surfgrowth.ipynb)
 
 **Grow a rough surface atom by atom, or draw one at random as rough as you want, and find out what it does: where it touches another one, if they stick, how much a rubber brakes on it, how well current and heat go through, how much water gets out, and how rough a thicker film will be.**
 
@@ -33,6 +34,8 @@ The loops are compiled with Numba and run in parallel. The results are compared 
 ```bash
 pip install surfgrowth
 ```
+
+Or try it first in the browser, with nothing to install: [this notebook](https://colab.research.google.com/github/Alisama20/surfgrowth/blob/main/examples/surfgrowth.ipynb) has a road, a seal, two tyres, a crystal and a place for your own image.
 
 ## Quick start
 
