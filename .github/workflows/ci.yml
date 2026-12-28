@@ -59,6 +59,14 @@ jobs:
       - run: uv sync --all-extras
       - run: for script in ${{ matrix.scripts }}; do echo "$script"; uv run python "$script" || exit 1; done
 
+  notebook:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --all-extras
+      - run: uv run --with nbclient --with ipykernel --with nbformat jupyter execute examples/surfgrowth.ipynb
+
   build:
     runs-on: ubuntu-latest
     steps:

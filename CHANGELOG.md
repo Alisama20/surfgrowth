@@ -2,6 +2,12 @@
 
 The format is the one of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- A notebook that opens in Colab, with nothing to install (#22).
+
 ## [0.6.0] - 2026-12-27
 
 ### Added
